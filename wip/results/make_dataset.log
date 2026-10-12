@@ -1,0 +1,9 @@
+[33;1m2026-10-13 00:57:03,873 - mani_skill  - WARNING - No initial pose set for actor builder of bowl, setting to default pose q=[1,0,0,0], p=[0,0,0]. Not setting reasonable initial poses may slow down simulation, see https://github.com/haosulab/ManiSkill/issues/421.[0m
+[33;1m2026-10-13 00:57:03,880 - mani_skill  - WARNING - No initial pose set for actor builder of persimmon, setting to default pose q=[1,0,0,0], p=[0,0,0]. Not setting reasonable initial poses may slow down simulation, see https://github.com/haosulab/ManiSkill/issues/421.[0m
+[33;1m2026-10-13 00:57:03,885 - mani_skill  - WARNING - No initial pose set for actor builder of pear, setting to default pose q=[1,0,0,0], p=[0,0,0]. Not setting reasonable initial poses may slow down simulation, see https://github.com/haosulab/ManiSkill/issues/421.[0m
+[33;1m2026-10-13 00:57:03,888 - mani_skill  - WARNING - No initial pose set for actor builder of mandarin, setting to default pose q=[1,0,0,0], p=[0,0,0]. Not setting reasonable initial poses may slow down simulation, see https://github.com/haosulab/ManiSkill/issues/421.[0m
+38 plans x 24 layouts = 912 rollouts; skipped [2, 4, 6, 18, 26]
+64/912 rollouts, 54 saved (84%), 58s
+128/912 rollouts, 116 saved (91%), 150s
+192/912 rollouts, 174 saved (91%), 219s
+256/912 rollouts, 216 saved (84%), 302s

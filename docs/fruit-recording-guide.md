@@ -17,7 +17,7 @@ You will film your own hand putting one named fruit into a bowl while the other 
 ```
                 far edge of table
      +------------------------------------+
-     |    [ calibration board, flat ]     |   board ~5 cm beyond the rectangle, never covered
+     |    [ calibration board, flat ]     |   page's bottom edge on the far tape line, never covered
      |                                    |
      |   +----------------------------+   |
      |   |  30 cm deep x 40 cm wide   |   |   tape the outline and a centre cross;
@@ -30,7 +30,7 @@ You will film your own hand putting one named fruit into a bowl while the other 
 ```
 
 - **Rectangle:** tape a rectangle 30 cm deep (away from you) and 40 cm wide, with a small cross at its centre. Positions below are in cm from that centre: +x away from you, +y to your left. Put the **centre** of each object on its position.
-- **Board:** lay the calibration board flat just beyond the far side of the rectangle, fully visible in every frame, and **never moved** during the session.
+- **Board:** lay the calibration board flat, printed side up, upright as you read it (the 100 mm bar nearest you), centred left-right on the rectangle, with **the bottom edge of the page touching the rectangle's far tape line**. The code measures everything from this exact spot, so tape the page down. It must be fully visible in every frame and **never moved** during the session.
 - **Camera:** fix the phone at about eye height, just behind your right shoulder, looking down at about 45° so the rectangle, the board and your right hand are all in view. Don't move it between clips; if it gets bumped, record `calib` again.
 - **Settings:** lock focus and exposure (tap and hold on the rectangle), no zoom, landscape orientation, steady even light, no strong shadows over the rectangle.
 
@@ -46,7 +46,7 @@ You will film your own hand putting one named fruit into a bowl while the other 
 
 ## Clips
 
-1. `calib`: about 5 s of the empty rectangle and board, then place the bowl on the centre cross and the three fruits in a row in front of it, for 5 s. *(Scale and pose reference.)*
+1. `calib`: about 5 s of the empty rectangle and board. Then place the bowl on the centre cross and the three fruits in a row about 15 cm in front of the cross (towards you), clear of the bowl, **left to right as you see them: persimmon, pear, mandarin**, and hold still for 5 s. *(The order teaches the code which fruit is which.)*
 2. `train_01` … `train_24`: normal demonstrations with the layouts below; 8 per fruit.
 3. `recover_01` … `recover_04`: demonstrations with a deliberate mistake that you then fix, for robot recovery behaviour and the world model. Use the layouts and targets of `train_01` … `train_04`.
    - `recover_01`: miss the first grasp (close beside the fruit), then grasp properly and finish.

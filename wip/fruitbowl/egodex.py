@@ -64,3 +64,54 @@ def active_side(ep):
     """The hand whose index fingertip travels farther in the episode."""
     path = lambda s: np.linalg.norm(np.diff(ep["joints"][f"{s}IndexFingerTip"], axis=0), axis=1).sum()
     return max(("left", "right"), key=path)
+
+
+def table_frame(ep):
+    """World (y up) -> table frame (z up, +x = camera forward projected on the table)."""
+    fwd = ep["cam"][0, :3, 2]; fwd = np.array([fwd[0], 0, fwd[2]]); fwd /= np.linalg.norm(fwd)
+    up = np.array([0, 1.0, 0]); left = np.cross(up, fwd)
+    R = np.stack([fwd, left, up])
+    return lambda pw: pw @ R.T
+
+
+def human_plans(source="wilor", episodes=None, min_found=0.5):
+    """Object-relative plans from EgoDex clips: pinch path in a table frame,
+    gripper yaw, grasp/release frames, plus the human layout (grasp point ->
+    fruit, release point -> bowl). Target fruit = episode index mod 3.
+    Returns (plans, skipped)."""
+    from fruitbowl import retarget, handtrack
+    from fruitbowl.env import HALF
+    task = Task()
+    tracks = None if source == "gt" else np.load(ROOT/f"tracks_{source}.npz")
+    plans, skipped = [], {}
+    for e in (episodes if episodes is not None else range(len(task.episodes))):
+        ep = task.episode(e)
+        side = active_side(ep)
+        to_table = table_frame(ep)
+        if source == "gt":
+            thumb, index = ep["joints"][side+"ThumbTip"], ep["joints"][side+"IndexFingerTip"]
+        else:
+            kp = tracks[f"ep{e:02d}"]
+            R, t = ep["cam"][:, :3, :3], ep["cam"][:, :3, 3]
+            world = np.einsum("tij,tkj->tki", R, kp) + t[:, None]
+            thumb, index = world[:, handtrack.THUMB_TIP], world[:, handtrack.INDEX_TIP]
+        try:
+            both, info = retarget.fill_and_smooth(np.concatenate([to_table(thumb), to_table(index)], 1))
+        except ValueError as err:
+            skipped[e] = str(err); continue
+        if info["found"] < min_found:
+            skipped[e] = f"hand found in {info['found']:.0%} of frames"; continue
+        thumb, index = both[:, :3], both[:, 3:]
+        pinch = (thumb + index)/2
+        g, r = retarget.find_events(pinch, use_aperture=False)
+        gxy, rxy = pinch[g, :2], pinch[r, :2]
+        c = (gxy + rxy)/2
+        fruit_xy, bowl_xy = gxy - c, rxy - c
+        sep = np.linalg.norm(fruit_xy - bowl_xy)
+        if sep < 0.16:
+            v = (fruit_xy - bowl_xy)/sep if sep > 1e-6 else np.array([0, 1.0])
+            fruit_xy, bowl_xy = v*0.08, -v*0.08
+        plans.append(dict(episode=e, task=ep["task"], target=e % 3, pinch=pinch, yaw=retarget.closing_yaw(thumb, index),
+                          g=g, r=r, bowl_xy=np.clip(bowl_xy, -(HALF - 0.09), HALF - 0.09),
+                          fruit_xy=np.clip(fruit_xy, -(HALF - 0.04), HALF - 0.04), found=info["found"]))
+    return plans, skipped

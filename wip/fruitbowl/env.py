@@ -28,6 +28,11 @@ FRUIT_MODELS = {"persimmon": ("015_peach", 1.0), "pear": ("016_pear", 0.85), "ma
 BOWL_MODEL, BOWL_SCALE = "024_bowl", 1.1          # about 18 cm across, 6 cm tall
 BOWL_RADIUS = 0.089                               # inner rim radius after scaling (m)
 HALF = np.array([0.15, 0.20])                     # work rectangle half-extents (m)
+# Over-the-right-shoulder view, about where the phone stands in the recordings.
+CAMERA_EYE, CAMERA_TARGET = [-0.45, -0.22, 0.42], [0.04, 0.0, 0.0]
+# Phrasings never used in training, for testing language generalisation.
+HELDOUT_TEMPLATES = ("could you drop the {} into the bowl", "I'd like the {} in the bowl please", "bowl, {}: go",
+                     "grab the {} and put it in the bowl", "only the {} should end up in the bowl")
 TEMPLATES = ("put the {} in the bowl", "pick up the {} and drop it in the bowl", "the {} goes in the bowl",
              "move the {} into the bowl", "place the {} in the bowl")
 
@@ -64,13 +69,13 @@ class FruitToBowlEnv(BaseEnv):
     @property
     def _default_sensor_configs(self):
         # Over-the-shoulder view, roughly where the phone stands in the recordings.
-        pose = sapien_utils.look_at(eye=[-0.55, -0.25, 0.45], target=[0.05, 0.0, 0.0])
-        return [CameraConfig("base_camera", pose, 224, 224, np.deg2rad(60), 0.01, 10)]
+        pose = sapien_utils.look_at(eye=CAMERA_EYE, target=CAMERA_TARGET)
+        return [CameraConfig("base_camera", pose, 224, 224, np.deg2rad(52), 0.01, 10)]
 
     @property
     def _default_human_render_camera_configs(self):
-        pose = sapien_utils.look_at(eye=[-0.55, -0.25, 0.45], target=[0.05, 0.0, 0.0])
-        return CameraConfig("render_camera", pose, 640, 480, np.deg2rad(60), 0.01, 10)
+        pose = sapien_utils.look_at(eye=CAMERA_EYE, target=CAMERA_TARGET)
+        return CameraConfig("render_camera", pose, 640, 480, np.deg2rad(52), 0.01, 10)
 
     def _load_agent(self, options: dict):
         super()._load_agent(options, sapien.Pose(p=[-0.615, 0, 0]))

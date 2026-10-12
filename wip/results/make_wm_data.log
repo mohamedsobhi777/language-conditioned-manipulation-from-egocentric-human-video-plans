@@ -1,0 +1,19 @@
+[33;1m2026-10-13 01:02:12,659 - mani_skill  - WARNING - No initial pose set for actor builder of bowl, setting to default pose q=[1,0,0,0], p=[0,0,0]. Not setting reasonable initial poses may slow down simulation, see https://github.com/haosulab/ManiSkill/issues/421.[0m
+[33;1m2026-10-13 01:02:12,705 - mani_skill  - WARNING - No initial pose set for actor builder of persimmon, setting to default pose q=[1,0,0,0], p=[0,0,0]. Not setting reasonable initial poses may slow down simulation, see https://github.com/haosulab/ManiSkill/issues/421.[0m
+[33;1m2026-10-13 01:02:12,731 - mani_skill  - WARNING - No initial pose set for actor builder of pear, setting to default pose q=[1,0,0,0], p=[0,0,0]. Not setting reasonable initial poses may slow down simulation, see https://github.com/haosulab/ManiSkill/issues/421.[0m
+[33;1m2026-10-13 01:02:12,747 - mani_skill  - WARNING - No initial pose set for actor builder of mandarin, setting to default pose q=[1,0,0,0], p=[0,0,0]. Not setting reasonable initial poses may slow down simulation, see https://github.com/haosulab/ManiSkill/issues/421.[0m
+train round 0: success 0.44, T=200, 52s
+train round 1: success 0.45, T=200, 78s
+train round 2: success 0.46, T=200, 105s
+train round 3: success 0.44, T=200, 132s
+train round 4: success 0.47, T=201, 158s
+train round 5: success 0.44, T=201, 184s
+train round 6: success 0.47, T=201, 211s
+train round 7: success 0.45, T=200, 238s
+train round 8: success 0.45, T=200, 264s
+train round 9: success 0.45, T=199, 292s
+train round 10: success 0.43, T=199, 320s
+train round 11: success 0.48, T=200, 350s
+test round 0: success 0.46, T=170, 25s
+test round 1: success 0.47, T=174, 75s
+test round 2: success 0.46, T=173, 100s
