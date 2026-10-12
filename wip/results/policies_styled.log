@@ -1,0 +1,21 @@
+4086 successful episodes, 449460 samples
+step 0/8778 loss 0.9909
+step 877/8778 loss 0.0340
+step 1754/8778 loss 0.0257
+step 2631/8778 loss 0.0252
+step 3508/8778 loss 0.0213
+step 4385/8778 loss 0.0168
+step 5262/8778 loss 0.0147
+step 6139/8778 loss 0.0151
+step 7016/8778 loss 0.0145
+step 7893/8778 loss 0.0128
+step 8770/8778 loss 0.0137
+[33;1m2026-10-13 05:51:41,329 - mani_skill  - WARNING - No initial pose set for actor builder of bowl, setting to default pose q=[1,0,0,0], p=[0,0,0]. Not setting reasonable initial poses may slow down simulation, see https://github.com/haosulab/ManiSkill/issues/421.[0m
+[33;1m2026-10-13 05:51:41,350 - mani_skill  - WARNING - No initial pose set for actor builder of persimmon, setting to default pose q=[1,0,0,0], p=[0,0,0]. Not setting reasonable initial poses may slow down simulation, see https://github.com/haosulab/ManiSkill/issues/421.[0m
+[33;1m2026-10-13 05:51:41,362 - mani_skill  - WARNING - No initial pose set for actor builder of pear, setting to default pose q=[1,0,0,0], p=[0,0,0]. Not setting reasonable initial poses may slow down simulation, see https://github.com/haosulab/ManiSkill/issues/421.[0m
+[33;1m2026-10-13 05:51:41,370 - mani_skill  - WARNING - No initial pose set for actor builder of mandarin, setting to default pose q=[1,0,0,0], p=[0,0,0]. Not setting reasonable initial poses may slow down simulation, see https://github.com/haosulab/ManiSkill/issues/421.[0m
+{"epoch": 0.25, "success": 0.0}
+{"epoch": 1, "success": 0.3515625}
+{"epoch": 3, "success": 0.5546875}
+{"epoch": 20, "success": 0.76171875}
+{"success": 0.76171875, "checkpoints": [{"epoch": 0.25, "success": 0.0}, {"epoch": 1, "success": 0.3515625}, {"epoch": 3, "success": 0.5546875}, {"epoch": 20, "success": 0.76171875}], "episodes": 256, "train_episodes": 4086}

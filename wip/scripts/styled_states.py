@@ -12,6 +12,10 @@ p = argparse.ArgumentParser()
 p.add_argument("--rounds", type=int, default=8)
 p.add_argument("--holdout", type=int, nargs="*", default=[3, 11, 19, 27, 35, 43])
 p.add_argument("--out", default=str(Path.home()/"data/fruitbowl/styled_states.npz"))
+p.add_argument("--noise", type=float, nargs="*", default=[0.0],
+               help="std (m) of slowly varying noise on executed commands; one value per round, cycled. "
+                    "Gives the world model off-nominal states like those a learned policy visits.")
+p.add_argument("--grip-flip", type=float, default=0.0, help="per-step probability of flipping the gripper command")
 args = p.parse_args()
 plans, _ = egodex.human_plans("wilor")
 plans = [pl for pl in plans if pl["episode"] not in args.holdout]
@@ -28,8 +32,18 @@ for r in range(args.rounds):
     rollout.settle(env)
     ex = Expert(env, styles=[styles[i] for i in pick])
     s_log, a_log = [], []
+    sigma = args.noise[r % len(args.noise)]
+    drift = torch.zeros(512, 3, device=u.device)
+    flip_until = torch.zeros(512, dtype=torch.long, device=u.device)
     for k in range(240):
         a = ex.act()
+        if sigma > 0:
+            drift = 0.9*drift + torch.randn_like(drift)*sigma*np.sqrt(1 - 0.81)
+            a = a.clone(); a[:, :3] += drift
+        if args.grip_flip > 0:
+            start = torch.rand(512, device=u.device) < args.grip_flip
+            flip_until = torch.where(start, torch.full_like(flip_until, k + 10), flip_until)
+            a = a.clone(); a[:, 6] = torch.where(flip_until > k, -a[:, 6], a[:, 6])
         if k % 2 == 0:
             s_log.append(rollout.scene_state(u).cpu().numpy())
             a_log.append(torch.cat([a[:, :3], torch.cos(2*ex.yaw)[:, None], torch.sin(2*ex.yaw)[:, None], a[:, 6:7]], 1).cpu().numpy())
