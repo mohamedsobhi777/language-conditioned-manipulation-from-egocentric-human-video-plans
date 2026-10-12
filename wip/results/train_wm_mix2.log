@@ -1,1 +1,28 @@
 train (38912, 201, 22) success 0.548 | test (1536, 174, 22) success 0.461
+epoch 1/8 loss 11.7904
+epoch 2/8 loss 10.3011
+epoch 3/8 loss 9.0034
+epoch 4/8 loss 7.6525
+epoch 5/8 loss 6.4274
+epoch 6/8 loss 5.0591
+epoch 7/8 loss 3.9945
+epoch 8/8 loss 3.4939
+{
+ "test_episodes": 1536,
+ "test_success_rate": 0.4609375,
+ "final_fruit_err_cm": {
+  "world_model": 9.723628997802734,
+  "plan_follow_reference": 2.185900926589966
+ },
+ "success_prediction": {
+  "accuracy": 0.6627604166666666,
+  "auc": 0.7399731160784956,
+  "majority_baseline": 0.5390625,
+  "plan_follow_reference_accuracy": 0.9036458333333334
+ },
+ "trust": {
+  "accuracy_most_confident_80pct": 0.6566314076484947,
+  "accuracy_least_confident_20pct": 0.6872964169381107,
+  "spread_error_spearman": 0.2996994898105154
+ }
+}
