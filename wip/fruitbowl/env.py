@@ -1,0 +1,176 @@
+"""FruitToBowl-v1: put the named fruit into the bowl.
+
+A Panda faces a table holding a bowl and three fruits (persimmon, pear,
+mandarin). Each episode names one target fruit; success means that fruit rests
+inside the bowl, the other two are outside it, and the gripper has let go.
+
+Frame: the table centre is the centre of the recorded 30 x 40 cm work
+rectangle; +x points away from the robot (and from the person filming), +y to
+its left. The robot base sits at x = -0.615 m, where the person sat.
+"""
+import numpy as np
+import sapien
+import torch
+
+from mani_skill import ASSET_DIR
+from mani_skill.envs.sapien_env import BaseEnv
+from mani_skill.sensors.camera import CameraConfig
+from mani_skill.utils import sapien_utils
+from mani_skill.utils.registration import register_env
+from mani_skill.utils.scene_builder.table import TableSceneBuilder
+from mani_skill.utils.structs.pose import Pose
+from mani_skill.utils.structs.types import GPUMemoryConfig, SimConfig
+
+YCB = ASSET_DIR / "assets/mani_skill2_ycb/models"
+FRUITS = ("persimmon", "pear", "mandarin")
+# YCB stand-ins, scaled so each fits the 8 cm Panda gripper across its narrow side.
+FRUIT_MODELS = {"persimmon": ("015_peach", 1.0), "pear": ("016_pear", 0.85), "mandarin": ("017_orange", 0.72)}
+BOWL_MODEL, BOWL_SCALE = "024_bowl", 1.1          # about 18 cm across, 6 cm tall
+BOWL_RADIUS = 0.089                               # inner rim radius after scaling (m)
+HALF = np.array([0.15, 0.20])                     # work rectangle half-extents (m)
+TEMPLATES = ("put the {} in the bowl", "pick up the {} and drop it in the bowl", "the {} goes in the bowl",
+             "move the {} into the bowl", "place the {} in the bowl")
+
+
+def ycb_builder(scene, model_id, scale, density=600):
+    builder = scene.create_actor_builder()
+    builder.add_multiple_convex_collisions_from_file(str(YCB/model_id/"collision.ply"), scale=[scale]*3, density=density)
+    builder.add_visual_from_file(str(YCB/model_id/"textured.obj"), scale=[scale]*3)
+    return builder
+
+
+def sample_layout(rng, bowl_r=0.09, fruit_r=0.04, gap=0.03):
+    """Bowl xy and three fruit xy in metres, with clear space between objects."""
+    while True:
+        bowl = rng.uniform(-(HALF - bowl_r), HALF - bowl_r)
+        fruits = rng.uniform(-(HALF - fruit_r), HALF - fruit_r, size=(3, 2))
+        if np.any(np.linalg.norm(fruits - bowl, axis=1) < bowl_r + fruit_r + gap): continue
+        if min(np.linalg.norm(fruits[i] - fruits[j]) for i in range(3) for j in range(i)) < 2*fruit_r + gap: continue
+        return bowl, fruits
+
+
+@register_env("FruitToBowl-v1", max_episode_steps=200, asset_download_ids=["ycb"])
+class FruitToBowlEnv(BaseEnv):
+    SUPPORTED_ROBOTS = ["panda", "panda_wristcam"]
+
+    def __init__(self, *args, robot_uids="panda", robot_init_qpos_noise=0.02, **kwargs):
+        self.robot_init_qpos_noise = robot_init_qpos_noise
+        super().__init__(*args, robot_uids=robot_uids, **kwargs)
+
+    @property
+    def _default_sim_config(self):
+        return SimConfig(gpu_memory_config=GPUMemoryConfig(max_rigid_contact_count=2**21, max_rigid_patch_count=2**19))
+
+    @property
+    def _default_sensor_configs(self):
+        # Over-the-shoulder view, roughly where the phone stands in the recordings.
+        pose = sapien_utils.look_at(eye=[-0.55, -0.25, 0.45], target=[0.05, 0.0, 0.0])
+        return [CameraConfig("base_camera", pose, 224, 224, np.deg2rad(60), 0.01, 10)]
+
+    @property
+    def _default_human_render_camera_configs(self):
+        pose = sapien_utils.look_at(eye=[-0.55, -0.25, 0.45], target=[0.05, 0.0, 0.0])
+        return CameraConfig("render_camera", pose, 640, 480, np.deg2rad(60), 0.01, 10)
+
+    def _load_agent(self, options: dict):
+        super()._load_agent(options, sapien.Pose(p=[-0.615, 0, 0]))
+
+    def _load_scene(self, options: dict):
+        self.table_scene = TableSceneBuilder(env=self, robot_init_qpos_noise=self.robot_init_qpos_noise)
+        self.table_scene.build()
+        self.bowl = ycb_builder(self.scene, BOWL_MODEL, BOWL_SCALE, density=1500).build(name="bowl")
+        self.fruits = []
+        for name in FRUITS:
+            model_id, scale = FRUIT_MODELS[name]
+            self.fruits.append(ycb_builder(self.scene, model_id, scale).build(name=name))
+        self.target = torch.zeros(self.num_envs, dtype=torch.long, device=self.device)
+        self.instructions = [""]*self.num_envs
+
+    def _after_reconfigure(self, options: dict):
+        # Height that puts each object's lowest collision point on the table.
+        self.rest_z = torch.tensor([-a.get_first_collision_mesh().bounding_box.bounds[0, 2]
+                                    for a in [self.bowl, *self.fruits]], device=self.device)
+
+    def _initialize_episode(self, env_idx: torch.Tensor, options: dict):
+        """options["layouts"]: optional list (one per reset env) of dicts with
+        bowl (x, y), fruits [[x, y]]*3, yaws [bowl, f0, f1, f2] (rad) and target
+        (index or name); missing parts are sampled."""
+        with torch.device(self.device):
+            b = len(env_idx)
+            self.table_scene.initialize(env_idx)
+            given = options.get("layouts") or [None]*b
+            rng = self._episode_rng
+            xy, yaw = np.zeros((b, 4, 2)), rng.uniform(-np.pi, np.pi, size=(b, 4))
+            target = rng.randint(0, 3, size=b)
+            for i in range(b):
+                bowl, fruits = sample_layout(rng)
+                g = given[i] or {}
+                xy[i, 0] = g.get("bowl", bowl)
+                xy[i, 1:] = g.get("fruits", fruits)
+                if "yaws" in g: yaw[i] = g["yaws"]
+                if "target" in g: target[i] = FRUITS.index(g["target"]) if isinstance(g["target"], str) else g["target"]
+                template = TEMPLATES[rng.randint(len(TEMPLATES))]
+                self.instructions[int(env_idx[i])] = g.get("instruction", template.format(FRUITS[target[i]]))
+            self.target[env_idx] = torch.as_tensor(target, device=self.device)
+            for k, actor in enumerate([self.bowl, *self.fruits]):
+                p = torch.zeros((b, 3))
+                p[:, :2] = torch.as_tensor(xy[:, k], dtype=torch.float32)
+                p[:, 2] = self.rest_z[k] + 0.002
+                q = torch.zeros((b, 4))
+                q[:, 0], q[:, 3] = torch.cos(torch.as_tensor(yaw[:, k]/2)), torch.sin(torch.as_tensor(yaw[:, k]/2))
+                actor.set_pose(Pose.create_from_pq(p, q))
+                actor.set_linear_velocity(torch.zeros((b, 3)))
+                actor.set_angular_velocity(torch.zeros((b, 3)))
+            qpos = np.array([0.0, np.pi/8, 0, -np.pi*5/8, 0, np.pi*3/4, np.pi/4, 0.04, 0.04])
+            qpos = np.tile(qpos, (b, 1))
+            qpos[:, :-2] += rng.normal(0, self.robot_init_qpos_noise, (b, 7))
+            self.agent.reset(torch.as_tensor(qpos, dtype=torch.float32))
+            self.agent.robot.set_root_pose(sapien.Pose([-0.615, 0, 0]))
+
+    # --- state helpers -------------------------------------------------------
+    def fruit_positions(self):
+        return torch.stack([f.pose.p for f in self.fruits], 1)        # (N, 3, 3)
+
+    def target_pose(self):
+        idx = torch.arange(self.num_envs, device=self.device)
+        return torch.stack([f.pose.raw_pose for f in self.fruits], 1)[idx, self.target]
+
+    def in_bowl(self):
+        """(N, 3) bool: fruit centre within the bowl's inner radius and below its rim."""
+        rel = self.fruit_positions() - self.bowl.pose.p[:, None]
+        return (rel[..., :2].norm(dim=-1) < BOWL_RADIUS - 0.015) & (rel[..., 2] < 0.08)
+
+    def evaluate(self):
+        inside = self.in_bowl()
+        idx = torch.arange(self.num_envs, device=self.device)
+        target_in = inside[idx, self.target]
+        others_in = inside.sum(1) - target_in.long() > 0
+        target_actor_grasped = torch.stack([self.agent.is_grasping(f) for f in self.fruits], 1)[idx, self.target]
+        bowl_moved = (self.bowl.pose.p[:, 2] - self.rest_z[0]).abs() > 0.03   # tipped or lifted
+        return dict(target_in_bowl=target_in, others_in_bowl=others_in, is_grasped=target_actor_grasped,
+                    bowl_upset=bowl_moved,
+                    success=target_in & ~others_in & ~target_actor_grasped & ~bowl_moved)
+
+    def _get_obs_extra(self, info: dict):
+        obs = dict(tcp_pose=self.agent.tcp.pose.raw_pose,
+                   target_onehot=torch.nn.functional.one_hot(self.target, 3).float())
+        if "state" in self.obs_mode:
+            obs.update(bowl_pos=self.bowl.pose.p, fruit_poses=torch.stack([f.pose.raw_pose for f in self.fruits], 1).flatten(1),
+                       tcp_to_target=self.target_pose()[:, :3] - self.agent.tcp.pose.p,
+                       target_to_bowl=self.bowl.pose.p - self.target_pose()[:, :3])
+        return obs
+
+    def compute_dense_reward(self, obs, action, info):
+        tcp = self.agent.tcp.pose.p
+        target = self.target_pose()[:, :3]
+        reach = 1 - torch.tanh(5*(target - tcp).norm(dim=1))
+        above_bowl = self.bowl.pose.p + torch.tensor([0, 0, 0.12], device=self.device)
+        carry = 1 - torch.tanh(5*(above_bowl - target).norm(dim=1))
+        grasped = info["is_grasped"].float()
+        reward = reach + grasped*(1 + carry) + 2*info["target_in_bowl"].float()*(1 - grasped)
+        reward = reward - 2*info["others_in_bowl"].float() - 2*info["bowl_upset"].float()
+        reward[info["success"]] = 6
+        return reward
+
+    def compute_normalized_dense_reward(self, obs, action, info):
+        return self.compute_dense_reward(obs, action, info)/6

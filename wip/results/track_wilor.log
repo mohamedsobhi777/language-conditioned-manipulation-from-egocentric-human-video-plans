@@ -1,0 +1,56 @@
+/home/mohamed/envs/fruit/lib/python3.10/site-packages/timm/models/layers/__init__.py:49: FutureWarning: Importing from timm.models.layers is deprecated, please import via timm.layers
+  warnings.warn(f"Importing from {__name__} is deprecated, please import via timm.layers", FutureWarning)
+/home/mohamed/envs/fruit/lib/python3.10/site-packages/wilor_mini/pipelines/wilor_hand_pose3d_estimation_pipeline.py:65: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  self.wilor_model.load_state_dict(torch.load(wilor_model_path)["state_dict"], strict=False)
+/home/mohamed/envs/fruit/lib/python3.10/site-packages/ultralytics/nn/tasks.py:716: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  ckpt = torch.load(file, map_location="cpu")
+WARNING: You are using a MANO model, with only 10 shape coefficients.
+0 right 0.0
+1 right 0.18
+2 right 0.51
+3 left 0.27
+4 right 0.74
+5 right 0.15
+6 right 0.55
+7 right 0.14
+8 right 0.38
+9 right 0.0
+10 right 0.05
+11 right 0.25
+12 right 0.02
+13 right 0.37
+14 right 0.27
+15 right 0.44
+16 left 0.07
+17 right 0.19
+18 left 0.54
+19 right 0.0
+20 right 0.26
+21 right 0.33
+22 right 0.09
+23 right 0.31
+24 right 0.48
+25 right 0.12
+26 left 0.69
+27 left 0.44
+28 left 0.21
+29 right 0.0
+30 right 0.02
+31 right 0.29
+32 right 0.14
+33 left 0.14
+34 left 0.42
+35 right 0.43
+36 right 0.08
+37 left 0.32
+38 right 0.04
+39 left 0.46
+40 right 0.3
+41 left 0.33
+42 right 0.0
+43 left 0.15
+44 right 0.41
+45 right 0.2
+46 right 0.43
+47 right 0.02
+48 right 0.14
