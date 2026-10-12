@@ -1,0 +1,28 @@
+train (24576, 201, 22) success 0.461 | test (1536, 174, 22) success 0.461
+epoch 1/8 loss 11.1696
+epoch 2/8 loss 9.2881
+epoch 3/8 loss 8.1452
+epoch 4/8 loss 6.9829
+epoch 5/8 loss 5.7368
+epoch 6/8 loss 4.6988
+epoch 7/8 loss 3.9827
+epoch 8/8 loss 3.6528
+{
+ "test_episodes": 1536,
+ "test_success_rate": 0.4609375,
+ "final_fruit_err_cm": {
+  "world_model": 6.94495964050293,
+  "plan_follow_reference": 2.185900926589966
+ },
+ "success_prediction": {
+  "accuracy": 0.73046875,
+  "auc": 0.7998188405797102,
+  "majority_baseline": 0.5390625,
+  "plan_follow_reference_accuracy": 0.9036458333333334
+ },
+ "trust": {
+  "accuracy_most_confident_80pct": 0.7339300244100895,
+  "accuracy_least_confident_20pct": 0.7166123778501629,
+  "spread_error_spearman": 0.28957103048792115
+ }
+}

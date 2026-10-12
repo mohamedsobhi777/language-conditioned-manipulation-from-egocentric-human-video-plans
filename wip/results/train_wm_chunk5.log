@@ -1,0 +1,50 @@
+train (6144, 41, 22) success 0.452 | test (1536, 35, 22) success 0.461
+epoch 1/30 loss 8.7008
+epoch 2/30 loss 8.0193
+epoch 3/30 loss 7.0675
+epoch 4/30 loss 6.7976
+epoch 5/30 loss 6.6485
+epoch 6/30 loss 6.5333
+epoch 7/30 loss 6.4193
+epoch 8/30 loss 6.2990
+epoch 9/30 loss 6.2259
+epoch 10/30 loss 6.0275
+epoch 11/30 loss 5.7990
+epoch 12/30 loss 5.6714
+epoch 13/30 loss 5.4994
+epoch 14/30 loss 5.1954
+epoch 15/30 loss 4.9952
+epoch 16/30 loss 4.7723
+epoch 17/30 loss 4.5896
+epoch 18/30 loss 4.4183
+epoch 19/30 loss 4.1942
+epoch 20/30 loss 4.0293
+epoch 21/30 loss 3.8898
+epoch 22/30 loss 3.7530
+epoch 23/30 loss 3.5985
+epoch 24/30 loss 3.4828
+epoch 25/30 loss 3.3949
+epoch 26/30 loss 3.3232
+epoch 27/30 loss 3.2722
+epoch 28/30 loss 3.2385
+epoch 29/30 loss 3.2165
+epoch 30/30 loss 3.2056
+{
+ "test_episodes": 1536,
+ "test_success_rate": 0.4609375,
+ "final_fruit_err_cm": {
+  "world_model": 9.404263496398926,
+  "plan_follow_reference": 2.185502290725708
+ },
+ "success_prediction": {
+  "accuracy": 0.6575520833333334,
+  "auc": 0.6945655585578209,
+  "majority_baseline": 0.5390625,
+  "plan_follow_reference_accuracy": 0.9036458333333334
+ },
+ "trust": {
+  "accuracy_most_confident_80pct": 0.6696501220504475,
+  "accuracy_least_confident_20pct": 0.6091205211726385,
+  "spread_error_spearman": 0.10978686495859992
+ }
+}

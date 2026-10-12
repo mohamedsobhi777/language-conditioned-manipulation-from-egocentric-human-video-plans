@@ -40,7 +40,7 @@ def to_env_action(a, device):
     return torch.cat([a[:, :3], rot, a[:, 5:6]], 1)
 
 
-def plan_actions(plans, u, anchor_noise=None):
+def plan_actions(plans, u, anchor_noise=None, **retarget_kw):
     """Retarget each plan onto its env's current fruit and bowl -> (N, L, 6) actions, lengths.
     anchor_noise: optional (N, 6) offsets added to the grasp and release anchors
     (used to generate near-miss plans for world-model training)."""
@@ -51,7 +51,7 @@ def plan_actions(plans, u, anchor_noise=None):
     tcp0 = u.agent.tcp.pose.p.cpu().numpy()
     seqs = []
     for i, pl in enumerate(plans):
-        P, Y, G = retarget.retarget(pl["pinch"], pl["yaw"], pl["g"], pl["r"], fruit[i], bowl[i], tcp0[i])
+        P, Y, G = retarget.retarget(pl["pinch"], pl["yaw"], pl["g"], pl["r"], fruit[i], bowl[i], tcp0[i], **retarget_kw)
         seqs.append(np.concatenate([P - BASE.numpy(), np.cos(2*Y)[:, None], np.sin(2*Y)[:, None], G[:, None]], 1))
     lengths = np.array([len(s) for s in seqs])
     L = lengths.max()
@@ -65,13 +65,14 @@ def settle(env, steps=10):
     for _ in range(steps): env.step(hold)
 
 
-def run_plans(env, plans, layouts, seed=0, extra_steps=30, record=False, cameras=("base_camera", "hand_camera"), record_every=1):
+def run_plans(env, plans, layouts, seed=0, extra_steps=30, record=False, cameras=("base_camera", "hand_camera"), record_every=1,
+              **retarget_kw):
     """Reset with `layouts`, retarget `plans` (one per env) and execute.
     Returns per-env success, and if record: dict of per-env lists (images, state, action)."""
     u = env.unwrapped
     env.reset(seed=seed, options=dict(layouts=layouts))
     settle(env)
-    acts, lengths = plan_actions(plans, u)
+    acts, lengths = plan_actions(plans, u, **retarget_kw)
     n, L = acts.shape[:2]
     T = L + extra_steps
     rec = dict(state=[], action=[], **{c: [] for c in cameras}) if record else None

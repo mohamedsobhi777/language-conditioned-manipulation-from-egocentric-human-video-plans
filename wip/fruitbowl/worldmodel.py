@@ -21,17 +21,20 @@ TCP, GRIP, FRUIT, QUAT, BOWL, OTHERS = slice(0, 3), 5, slice(6, 9), slice(9, 13)
 BOWL_RADIUS = 0.089
 
 
-def features(s, a):
-    rel = [s[..., FRUIT] - s[..., TCP], s[..., BOWL] - s[..., FRUIT], a[..., :3] - s[..., TCP],
+def features(s, a, c=None):
+    """a may be one 6-D action or a chunk of k concatenated actions; the relative
+    feature uses the chunk's last commanded TCP position."""
+    rel = [s[..., FRUIT] - s[..., TCP], s[..., BOWL] - s[..., FRUIT], a[..., -6:-3] - s[..., TCP],
            s[..., OTHERS.start:OTHERS.start+3] - s[..., TCP], s[..., OTHERS.start+3:OTHERS.stop] - s[..., TCP]]
-    return torch.cat([s, a, *rel], -1)
+    ctx = [] if c is None else [c.expand(*s.shape[:-1], c.shape[-1])]
+    return torch.cat([s, a, *rel, *ctx], -1)
 
 
 class Ensemble(nn.Module):
-    def __init__(self, members=5, hidden=512, layers=4, state_dim=22, action_dim=6, attach=True):
+    def __init__(self, members=5, hidden=512, layers=4, state_dim=22, action_dim=6, attach=True, context_dim=0):
         super().__init__()
-        self.attach = attach
-        d_in = state_dim + action_dim + 15
+        self.attach, self.context_dim, self.hard_gate = attach, context_dim, False
+        d_in = state_dim + action_dim + 15 + context_dim
         def mlp():
             mods, d = [], d_in
             for _ in range(layers):
@@ -41,19 +44,22 @@ class Ensemble(nn.Module):
         self.register_buffer("x_mean", torch.zeros(d_in)); self.register_buffer("x_std", torch.ones(d_in))
         self.register_buffer("d_std", torch.ones(state_dim))
 
-    def fit_normalizers(self, s, a, s_next):
-        x = features(s, a)
+    def fit_normalizers(self, s, a, s_next, c=None):
+        x = features(s, a, c)
         self.x_mean.copy_(x.mean(0)); self.x_std.copy_(x.std(0).clamp_min(1e-4))
         self.d_std.copy_((s_next - s).std(0).clamp_min(1e-4))
 
-    def step(self, s, a, return_gate=False):
-        """s: (M, B, 22) per-member states (or (B, 22), broadcast) -> next states (M, B, 22)."""
+    def step(self, s, a, c=None, return_gate=False):
+        """s: (M, B, 22) per-member states (or (B, 22), broadcast) -> next states (M, B, 22).
+        c: optional per-episode context, e.g. a one-hot of the target fruit (B, k)."""
         if s.dim() == 2: s = s.expand(len(self.nets), *s.shape)
-        x = (features(s, a.expand(len(self.nets), *a.shape) if a.dim() == 2 else a) - self.x_mean)/self.x_std
+        x = (features(s, a.expand(len(self.nets), *a.shape) if a.dim() == 2 else a, c) - self.x_mean)/self.x_std
         raw = torch.stack([net(x[m]) for m, net in enumerate(self.nets)])
         d = raw[..., :-1]*self.d_std
         if self.attach:
-            g = torch.sigmoid(raw[..., -1:])
+            # Soft gate in training; in open-loop rollouts a hard 0/1 gate stops a
+            # small per-step "held" leak from dragging an untouched fruit along.
+            g = (raw[..., -1:] > 0).float() if self.hard_gate else torch.sigmoid(raw[..., -1:])
             d = torch.cat([d[..., :FRUIT.start], g*d[..., TCP] + (1 - g)*d[..., FRUIT], d[..., FRUIT.stop:]], -1)
         nxt = s + d
         q = nxt[..., QUAT]
@@ -61,12 +67,12 @@ class Ensemble(nn.Module):
         return (nxt, raw[..., -1]) if return_gate else nxt
 
     @torch.no_grad()
-    def rollout(self, s0, actions):
+    def rollout(self, s0, actions, c=None):
         """Open-loop prediction. s0 (B, 22), actions (B, T, 6) -> (M, B, T+1, 22)."""
         s = s0.expand(len(self.nets), *s0.shape)
         out = [s]
         for t in range(actions.shape[1]):
-            s = self.step(s, actions[:, t]); out.append(s)
+            s = self.step(s, actions[:, t], c); out.append(s)
         return torch.stack(out, 2)
 
 
@@ -88,13 +94,16 @@ def held_labels(S):
     return ((fruit[..., 2] - S[:, :1, FRUIT][..., 2]) > 0.01) & ((fruit - tcp).norm(dim=-1) < 0.05)
 
 
-def train(model, S, A, epochs=30, horizon=8, batch=1024, lr=1e-3, device="cuda", log=print, gate_weight=1.0):
+def train(model, S, A, epochs=30, horizon=8, batch=1024, lr=1e-3, device="cuda", log=print, gate_weight=1.0,
+          transition_weight=20.0, C=None):
     """S (N, T+1, 22), A (N, T, 6) tensors on CPU. Multi-step loss over `horizon` steps,
     plus (attach models) a cross-entropy loss teaching the gate when the fruit is held."""
     model.to(device)
     N, T = A.shape[:2]
+    Cd = None if C is None else C.to(device)
     model.fit_normalizers(S[:, :-1].reshape(-1, S.shape[-1]).to(device), A.reshape(-1, A.shape[-1]).to(device),
-                          S[:, 1:].reshape(-1, S.shape[-1]).to(device))
+                          S[:, 1:].reshape(-1, S.shape[-1]).to(device),
+                          None if C is None else Cd[:, None].expand(-1, A.shape[1], -1).reshape(-1, C.shape[-1]))
     opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-5)
     M = len(model.nets)
     starts = [(i, t) for i in range(N) for t in range(0, T - horizon)]
@@ -104,7 +113,10 @@ def train(model, S, A, epochs=30, horizon=8, batch=1024, lr=1e-3, device="cuda",
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=lr, total_steps=epochs*steps_per_epoch)
     Sd, Ad = S.to(device), A.to(device)
     Hd = held_labels(Sd).float()
-    bce = nn.BCEWithLogitsLoss()
+    # The informative gate targets are the few steps where "held" switches (pick-up,
+    # drop, release); weight them up so the many easy steps do not swamp them.
+    switch = torch.zeros_like(Hd); switch[:, 1:] = (Hd[:, 1:] != Hd[:, :-1]).float()
+    Wd = 1 + transition_weight*switch
     w = 1/model.d_std
     for ep in range(epochs):
         perm = torch.randperm(len(starts))
@@ -116,10 +128,10 @@ def train(model, S, A, epochs=30, horizon=8, batch=1024, lr=1e-3, device="cuda",
             s = Sd[i, t]                                              # (M, B, 22)
             loss = 0.0
             if model.attach:
-                _, gate = model.step(s, Ad[i, t], return_gate=True)
-                loss = loss + gate_weight*horizon*bce(gate, Hd[i, t])
+                _, gate = model.step(s, Ad[i, t], None if Cd is None else Cd[i], return_gate=True)
+                loss = loss + gate_weight*horizon*nn.functional.binary_cross_entropy_with_logits(gate, Hd[i, t], weight=Wd[i, t])
             for h in range(horizon):
-                s = model.step(s, Ad[i, t + h])
+                s = model.step(s, Ad[i, t + h], None if Cd is None else Cd[i])
                 loss = loss + (((s - Sd[i, t + h + 1])*w)**2).mean()
             opt.zero_grad(); (loss/horizon).backward()
             nn.utils.clip_grad_norm_(model.parameters(), 1.0)

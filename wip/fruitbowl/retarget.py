@@ -77,7 +77,7 @@ def closing_yaw(thumb, index):
 
 
 def retarget(pinch, yaw, grasp, release, fruit_xyz, bowl_xyz, start_tcp, release_height=0.13, clearance=0.08,
-             cone_height=0.08, cone_radius=0.03, grasp_depth=0.005, fps=30.0):
+             cone_height=0.08, cone_radius=0.03, grasp_depth=0.005, fps=30.0, approach_s=None, retreat_s=None):
     """TCP targets (N, 3), yaw (N,) and gripper commands (N,) at CONTROL_HZ.
 
     The pinch point at the grasp frame lands on fruit_xyz (the simulated fruit's
@@ -85,6 +85,14 @@ def retarget(pinch, yaw, grasp, release, fruit_xyz, bowl_xyz, start_tcp, release
     the bowl centre. Between them the path is blended from fruit-relative to
     bowl-relative and kept at least `clearance` above the straight line joining
     the two anchors, so a low human carry cannot drag the fruit through the rim."""
+    # Optionally keep only the last approach_s seconds before the grasp and
+    # retreat_s seconds after the release: where the hand starts and where it
+    # goes afterwards depends on the person, not on the scene, and cannot be
+    # predicted from the images a policy sees.
+    start = 0 if approach_s is None else max(0, grasp - int(approach_s*fps))
+    stop = len(pinch) if retreat_s is None else min(len(pinch), release + int(retreat_s*fps) + 1)
+    pinch, yaw = pinch[start:stop], yaw[start:stop]
+    grasp, release = grasp - start, release - start
     T = len(pinch)
     ga = np.asarray(fruit_xyz, dtype=np.float64) - np.array([0, 0, grasp_depth])
     ra = np.asarray(bowl_xyz, dtype=np.float64) + np.array([0, 0, release_height])

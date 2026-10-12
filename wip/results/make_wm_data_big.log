@@ -1,0 +1,56 @@
+[33;1m2026-10-13 03:42:24,615 - mani_skill  - WARNING - No initial pose set for actor builder of bowl, setting to default pose q=[1,0,0,0], p=[0,0,0]. Not setting reasonable initial poses may slow down simulation, see https://github.com/haosulab/ManiSkill/issues/421.[0m
+[33;1m2026-10-13 03:42:24,661 - mani_skill  - WARNING - No initial pose set for actor builder of persimmon, setting to default pose q=[1,0,0,0], p=[0,0,0]. Not setting reasonable initial poses may slow down simulation, see https://github.com/haosulab/ManiSkill/issues/421.[0m
+[33;1m2026-10-13 03:42:24,688 - mani_skill  - WARNING - No initial pose set for actor builder of pear, setting to default pose q=[1,0,0,0], p=[0,0,0]. Not setting reasonable initial poses may slow down simulation, see https://github.com/haosulab/ManiSkill/issues/421.[0m
+[33;1m2026-10-13 03:42:24,705 - mani_skill  - WARNING - No initial pose set for actor builder of mandarin, setting to default pose q=[1,0,0,0], p=[0,0,0]. Not setting reasonable initial poses may slow down simulation, see https://github.com/haosulab/ManiSkill/issues/421.[0m
+train round 0: success 0.44, T=200, 27s
+train round 1: success 0.45, T=200, 53s
+train round 2: success 0.46, T=200, 83s
+train round 3: success 0.44, T=200, 110s
+train round 4: success 0.47, T=201, 137s
+train round 5: success 0.44, T=201, 165s
+train round 6: success 0.47, T=201, 190s
+train round 7: success 0.45, T=200, 219s
+train round 8: success 0.45, T=200, 247s
+train round 9: success 0.45, T=199, 274s
+train round 10: success 0.43, T=199, 303s
+train round 11: success 0.48, T=200, 329s
+train round 12: success 0.42, T=200, 357s
+train round 13: success 0.45, T=200, 385s
+train round 14: success 0.45, T=200, 412s
+train round 15: success 0.47, T=200, 437s
+train round 16: success 0.46, T=199, 464s
+train round 17: success 0.50, T=199, 495s
+train round 18: success 0.43, T=199, 522s
+train round 19: success 0.44, T=200, 550s
+train round 20: success 0.48, T=200, 576s
+train round 21: success 0.45, T=199, 602s
+train round 22: success 0.48, T=200, 633s
+train round 23: success 0.46, T=199, 664s
+train round 24: success 0.49, T=200, 694s
+train round 25: success 0.49, T=200, 723s
+train round 26: success 0.50, T=199, 751s
+train round 27: success 0.49, T=201, 783s
+train round 28: success 0.45, T=201, 808s
+train round 29: success 0.46, T=199, 834s
+train round 30: success 0.45, T=201, 865s
+train round 31: success 0.48, T=199, 892s
+train round 32: success 0.45, T=199, 923s
+train round 33: success 0.52, T=199, 952s
+train round 34: success 0.45, T=199, 981s
+train round 35: success 0.46, T=200, 1005s
+train round 36: success 0.48, T=199, 1030s
+train round 37: success 0.44, T=199, 1061s
+train round 38: success 0.43, T=200, 1087s
+train round 39: success 0.45, T=200, 1119s
+train round 40: success 0.46, T=199, 1144s
+train round 41: success 0.49, T=200, 1173s
+train round 42: success 0.46, T=201, 1198s
+train round 43: success 0.46, T=201, 1226s
+train round 44: success 0.46, T=199, 1253s
+train round 45: success 0.47, T=200, 1282s
+train round 46: success 0.49, T=200, 1309s
+train round 47: success 0.46, T=201, 1336s
+test round 0: success 0.49, T=165, 25s
+test round 1: success 0.46, T=172, 51s
+test round 2: success 0.47, T=174, 77s
+test round 3: success 0.45, T=173, 102s

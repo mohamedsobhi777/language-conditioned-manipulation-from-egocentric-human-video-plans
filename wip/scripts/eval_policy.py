@@ -24,10 +24,13 @@ p.add_argument("--layouts-file", help="json list of layouts (bowl, fruits, targe
 p.add_argument("--cam-keys", default="observation.images.camera1,observation.images.camera2")
 p.add_argument("--video", help="mp4 of the first batch")
 p.add_argument("--paraphrase", action="store_true", help="use instruction phrasings never seen in training")
+p.add_argument("--n-action-steps", type=int, default=None, help="execute this many actions of each predicted chunk before replanning")
 p.add_argument("--out", required=True)
 args = p.parse_args()
 
 policy = SmolVLAPolicy.from_pretrained(args.ckpt).to("cuda").eval()
+if args.n_action_steps:
+    policy.config.n_action_steps = args.n_action_steps
 pre, post = make_pre_post_processors(policy.config, pretrained_path=args.ckpt)
 base_key, wrist_key = args.cam_keys.split(",")
 env = gym.make("FruitToBowl-v1", num_envs=args.num_envs, obs_mode="rgb", control_mode="pd_ee_pose",
@@ -65,7 +68,7 @@ for b in range(0, args.episodes, args.num_envs):
         results.append(dict(target=FRUITS[int(u.target[i])], instruction=u.instructions[i],
                             success=bool(info["success"][i]), ever=bool(ever[i]), others_in_bowl=bool(info["others_in_bowl"][i])))
     print(f"{len(results)} episodes, success {np.mean([r['success'] for r in results]):.3f}, {time.time()-t0:.0f}s", flush=True)
-summary = dict(ckpt=args.ckpt, episodes=len(results), success=float(np.mean([r["success"] for r in results])),
+summary = dict(ckpt=args.ckpt, n_action_steps=policy.config.n_action_steps, paraphrase=args.paraphrase, episodes=len(results), success=float(np.mean([r["success"] for r in results])),
                per_fruit={f: float(np.mean([r["success"] for r in results if r["target"] == f] or [np.nan])) for f in FRUITS},
                wrong_fruit_in_bowl=float(np.mean([r["others_in_bowl"] for r in results])), layouts_file=args.layouts_file)
 print(json.dumps(summary, indent=1))

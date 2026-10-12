@@ -20,6 +20,8 @@ p.add_argument("--num-envs", type=int, default=64)
 p.add_argument("--holdout", type=int, nargs="*", default=[], help="EgoDex episodes never used for training")
 p.add_argument("--out", default=str(Path.home()/"data/fruitbowl/demos_egodex"))
 p.add_argument("--every", type=int, default=2, help="keep every k-th control step (20 Hz / k)")
+p.add_argument("--approach-s", type=float, default=None, help="keep only this many seconds of human approach before the grasp")
+p.add_argument("--retreat-s", type=float, default=None, help="keep only this many seconds after the release")
 p.add_argument("--start", type=int, default=0, help="resume from this rollout index (episodes already saved are kept)")
 args = p.parse_args()
 
@@ -36,7 +38,8 @@ for b in range(args.start, len(jobs), args.num_envs):
     batch = jobs[b:b + args.num_envs]
     pad = batch + [batch[-1]]*(args.num_envs - len(batch))
     layouts = [dict(target=pl["target"]) for pl, _ in pad]
-    success, lengths, rec = rollout.run_plans(env, [pl for pl, _ in pad], layouts, seed=b, record=True, record_every=args.every)
+    success, lengths, rec = rollout.run_plans(env, [pl for pl, _ in pad], layouts, seed=b, record=True, record_every=args.every,
+                                              approach_s=args.approach_s, retreat_s=args.retreat_s)
     for i, (pl, k) in enumerate(batch):
         stats.append(dict(episode=pl["episode"], layout=k, success=bool(success[i])))
         if not success[i]: continue
