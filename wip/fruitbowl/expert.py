@@ -1,8 +1,16 @@
-"""Scripted expert for FruitToBowl-v1 using privileged object state.
+"""Closed-loop keyframe controller for FruitToBowl-v1, optionally styled by a human clip.
 
 Batched state machine over `pd_ee_pose` actions (absolute TCP position and
 XYZ-Euler orientation in the robot base frame, then gripper: +1 open, -1 closed):
-above target -> down -> close -> lift -> above bowl -> lower -> open -> retreat.
+approach -> above fruit -> down -> close -> lift -> carry -> lower -> open -> retreat.
+
+Without a style it is the privileged scripted expert. With a style (one per
+environment, see `style_from_plan`) the keyframes come from what the person did
+in their clip, measured relative to the objects: where the hand came from
+before the grasp, the grasp yaw, how high the fruit was lifted and carried,
+where over the bowl and from what height it was released, and where the hand
+went afterwards. Positions are re-read from the scene every step, so the same
+style works in any layout.
 """
 import numpy as np
 import torch
@@ -10,6 +18,7 @@ import torch
 BASE = torch.tensor([-0.615, 0.0, 0.0])
 TOP_DOWN = np.pi                      # Euler X of a gripper pointing straight down
 HOVER_Z, CARRY_Z, RELEASE_Z = 0.14, 0.20, 0.13
+ROUND = (True, False, True)           # persimmon, pear, mandarin: any grasp yaw works for round fruit
 
 
 def quat_rotate(q, v):
@@ -27,17 +36,52 @@ def grasp_yaw(fruit_quat):
     return torch.remainder(yaw + np.pi/2, np.pi) - np.pi/2        # gripper is symmetric under 180 deg
 
 
-class Expert:
-    PHASES = ["above", "down", "close", "lift", "carry", "lower", "open", "retreat", "done"]
-    TIMEOUT = dict(above=60, down=40, close=12, lift=30, carry=60, lower=30, open=10, retreat=20, done=10**9)
+def clamp_norm(v, max_norm):
+    n = np.linalg.norm(v)
+    return v if n <= max_norm else v*max_norm/n
 
-    def __init__(self, env):
+
+def style_from_plan(pl, fps=30.0, fruit_z=0.03):
+    """Object-relative keyframe parameters from a human plan (table-frame pinch path,
+    grasp/release frames). Clamped to what the robot can do safely."""
+    p, g, r = pl["pinch"], pl["g"], pl["r"]
+    T = len(p)
+    before = p[max(0, g - int(0.5*fps))] - p[g]
+    approach = np.r_[clamp_norm(before[:2], 0.10), np.clip(before[2], 0.04, 0.12)]
+    lift = np.clip(p[g:min(T, g + int(fps)), 2].max() - p[g, 2], 0.06, 0.18)
+    carry = np.clip(p[g:r+1, 2].max() - p[g, 2] + fruit_z, 0.16, 0.28)
+    release_z = np.clip(p[r, 2] - p[g, 2] + fruit_z, 0.11, 0.18)
+    bowl = pl.get("bowl_xy", p[r, :2])
+    release_off = clamp_norm(p[r, :2] - bowl, 0.035)
+    after = p[min(T - 1, r + int(0.5*fps))] - p[r]
+    retreat = np.r_[clamp_norm(after[:2], 0.10), np.clip(after[2], 0.03, 0.12)]
+    return dict(approach=approach, lift=lift, carry=carry, release_z=release_z, release_off=release_off,
+                retreat=retreat, yaw=float(pl["yaw"][g]))
+
+
+class Expert:
+    PHASES = ["approach", "above", "down", "close", "lift", "carry", "lower", "open", "retreat", "done"]
+    TIMEOUT = dict(approach=60, above=40, down=40, close=12, lift=30, carry=60, lower=30, open=10, retreat=20, done=10**9)
+    CLOSE, OPEN = 3, 7
+
+    def __init__(self, env, styles=None):
+        """styles: optional list (one per env) of dicts from style_from_plan."""
         self.u = env.unwrapped
         n, dev = self.u.num_envs, self.u.device
         self.phase = torch.zeros(n, dtype=torch.long, device=dev)
         self.timer = torch.zeros(n, dtype=torch.long, device=dev)
         self.yaw = torch.zeros(n, device=dev)
         self.base = BASE.to(dev)
+        T = lambda key, default: torch.tensor(np.array([s[key] if s else default for s in (styles or [None]*n)]),
+                                              dtype=torch.float32, device=dev)
+        self.approach = T("approach", [0.0, 0.0, HOVER_Z - 0.03])
+        self.lift = T("lift", CARRY_Z - 0.03)
+        self.carry = T("carry", CARRY_Z)
+        self.release_z = T("release_z", RELEASE_Z)
+        self.release_off = T("release_off", [0.0, 0.0])
+        self.retreat = T("retreat", [0.0, 0.0, 0.05])
+        self.human_yaw = T("yaw", np.nan)
+        self.release_pt = torch.zeros(n, 3, device=dev)
 
     def reset(self, idx=None):
         idx = slice(None) if idx is None else idx
@@ -51,19 +95,27 @@ class Expert:
         fruit, quat = target[:, :3], target[:, 3:]
         bowl = u.bowl.pose.p
         ph = self.phase
-        # Fix the grasp yaw while hovering; keep it for the rest of the episode.
-        hovering = ph == 0
-        self.yaw = torch.where(hovering, grasp_yaw(quat), self.yaw)
-        goal = tcp.clone()
-        z = lambda h: torch.full_like(fruit[:, 2], h)
-        goal = torch.where((ph == 0)[:, None], torch.stack([fruit[:, 0], fruit[:, 1], z(HOVER_Z)], 1), goal)
-        grasp_z = (fruit[:, 2] - 0.005).clamp(min=0.015)
-        goal = torch.where(((ph == 1) | (ph == 2))[:, None], torch.stack([fruit[:, 0], fruit[:, 1], grasp_z], 1), goal)
-        goal = torch.where((ph == 3)[:, None], torch.stack([tcp[:, 0], tcp[:, 1], z(CARRY_Z)], 1), goal)
-        goal = torch.where((ph == 4)[:, None], torch.stack([bowl[:, 0], bowl[:, 1], z(CARRY_Z)], 1), goal)
-        goal = torch.where(((ph == 5) | (ph == 6))[:, None], torch.stack([bowl[:, 0], bowl[:, 1], z(RELEASE_Z)], 1), goal)
-        goal = torch.where((ph >= 7)[:, None], torch.stack([bowl[:, 0], bowl[:, 1], z(CARRY_Z + 0.05)], 1), goal)
-        gripper = torch.where((ph >= 2) & (ph <= 5), -1.0, 1.0)
+        # Grasp yaw, fixed before descending: the person's for round fruit, across the
+        # pear's narrow side for the pear.
+        round_fruit = torch.tensor(ROUND, device=tcp.device)[u.target]
+        yaw_now = torch.where(round_fruit & ~torch.isnan(self.human_yaw), torch.nan_to_num(self.human_yaw), grasp_yaw(quat))
+        self.yaw = torch.where(ph <= 1, yaw_now, self.yaw)
+        col = lambda x, y, z: torch.stack([x, y, z], 1)
+        drop_xy = bowl[:, :2] + self.release_off
+        goals = [
+            col(fruit[:, 0] + self.approach[:, 0], fruit[:, 1] + self.approach[:, 1], (fruit[:, 2] + self.approach[:, 2]).clamp(min=0.07)),
+            col(fruit[:, 0], fruit[:, 1], fruit[:, 2] + 0.07),
+            col(fruit[:, 0], fruit[:, 1], (fruit[:, 2] - 0.005).clamp(min=0.015)),
+            col(fruit[:, 0], fruit[:, 1], (fruit[:, 2] - 0.005).clamp(min=0.015)),
+            col(tcp[:, 0], tcp[:, 1], self.lift + 0.03),
+            col(drop_xy[:, 0], drop_xy[:, 1], self.carry),
+            col(drop_xy[:, 0], drop_xy[:, 1], self.release_z),
+            col(drop_xy[:, 0], drop_xy[:, 1], self.release_z),
+            self.release_pt + self.retreat,
+            self.release_pt + self.retreat,
+        ]
+        goal = torch.stack(goals, 1)[torch.arange(len(ph), device=ph.device), ph]
+        gripper = torch.where((ph >= self.CLOSE) & (ph < self.OPEN), -1.0, 1.0)
         # Limit each step to 2.5 cm so the PD controller tracks smoothly.
         step = goal - tcp
         step = step*torch.clamp(0.025/step.norm(dim=1, keepdim=True).clamp_min(1e-9), max=1.0)
@@ -71,10 +123,13 @@ class Expert:
         rot = torch.stack([torch.full_like(self.yaw, TOP_DOWN), torch.zeros_like(self.yaw), -self.yaw], 1)
         action = torch.cat([cmd, rot, gripper[:, None]], 1)
         # Phase transitions: reach the goal, or wait a fixed time for gripper phases.
+        timed_phase = (ph == self.CLOSE) | (ph == self.OPEN)
         reached = (goal - tcp).norm(dim=1) < 0.01
-        timed = torch.isin(ph, torch.tensor([2, 6], device=ph.device)) & (self.timer >= 8)
+        timed = timed_phase & (self.timer >= 8)
         timeout = self.timer >= torch.tensor([self.TIMEOUT[p] for p in self.PHASES], device=ph.device)[ph]
-        advance = ((reached & ~torch.isin(ph, torch.tensor([2, 6], device=ph.device))) | timed | timeout) & (ph < 8)
+        advance = ((reached & ~timed_phase) | timed | timeout) & (ph < len(self.PHASES) - 1)
+        entering_retreat = advance & (ph == self.OPEN)
+        self.release_pt = torch.where(entering_retreat[:, None], tcp, self.release_pt)
         self.phase = ph + advance.long()
         self.timer = torch.where(advance, 0, self.timer + 1)
         return action

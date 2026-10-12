@@ -66,7 +66,10 @@ def settle(env, steps=10):
 
 
 def run_plans(env, plans, layouts, seed=0, extra_steps=30, record=False, cameras=("base_camera", "hand_camera"), record_every=1,
-              **retarget_kw):
+              action_noise=0.0, **retarget_kw):
+    """action_noise: std (m) of slowly varying noise added to the executed TCP target
+    while the clean plan action is recorded as the label (DART-style), so the
+    policy also sees slightly-off states paired with the correction."""
     """Reset with `layouts`, retarget `plans` (one per env) and execute.
     Returns per-env success, and if record: dict of per-env lists (images, state, action)."""
     u = env.unwrapped
@@ -77,6 +80,8 @@ def run_plans(env, plans, layouts, seed=0, extra_steps=30, record=False, cameras
     T = L + extra_steps
     rec = dict(state=[], action=[], **{c: [] for c in cameras}) if record else None
     done_at = np.full(n, -1)
+    rng = np.random.default_rng(seed)
+    drift = np.zeros((n, 3))
     for k in range(T):
         a = acts[:, min(k, L - 1)]
         if record and k % record_every == 0:
@@ -85,7 +90,11 @@ def run_plans(env, plans, layouts, seed=0, extra_steps=30, record=False, cameras
             rec["action"].append(a.copy())
             for c in cameras:
                 rec[c].append(obs["sensor_data"][c]["rgb"].cpu().numpy())
-        obs, rew, term, trunc, info = env.step(to_env_action(a, u.device))
+        executed = a
+        if action_noise > 0:
+            drift = 0.9*drift + rng.normal(0, action_noise*np.sqrt(1 - 0.9**2), size=drift.shape)
+            executed = a.copy(); executed[:, :3] += drift
+        obs, rew, term, trunc, info = env.step(to_env_action(executed, u.device))
         s = info["success"].cpu().numpy()
         done_at[(done_at < 0) & s & (k >= lengths - 1)] = k
     success = info["success"].cpu().numpy()

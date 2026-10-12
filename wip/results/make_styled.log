@@ -1,0 +1,17 @@
+[33;1m2026-10-13 05:38:30,045 - mani_skill  - WARNING - No initial pose set for actor builder of bowl, setting to default pose q=[1,0,0,0], p=[0,0,0]. Not setting reasonable initial poses may slow down simulation, see https://github.com/haosulab/ManiSkill/issues/421.[0m
+[33;1m2026-10-13 05:38:30,052 - mani_skill  - WARNING - No initial pose set for actor builder of persimmon, setting to default pose q=[1,0,0,0], p=[0,0,0]. Not setting reasonable initial poses may slow down simulation, see https://github.com/haosulab/ManiSkill/issues/421.[0m
+[33;1m2026-10-13 05:38:30,057 - mani_skill  - WARNING - No initial pose set for actor builder of pear, setting to default pose q=[1,0,0,0], p=[0,0,0]. Not setting reasonable initial poses may slow down simulation, see https://github.com/haosulab/ManiSkill/issues/421.[0m
+[33;1m2026-10-13 05:38:30,061 - mani_skill  - WARNING - No initial pose set for actor builder of mandarin, setting to default pose q=[1,0,0,0], p=[0,0,0]. Not setting reasonable initial poses may slow down simulation, see https://github.com/haosulab/ManiSkill/issues/421.[0m
+64/771 saved, batch success 1.00, 46s
+128/771 saved, batch success 1.00, 92s
+192/771 saved, batch success 1.00, 138s
+256/771 saved, batch success 1.00, 184s
+319/771 saved, batch success 0.98, 230s
+383/771 saved, batch success 1.00, 276s
+447/771 saved, batch success 1.00, 322s
+511/771 saved, batch success 1.00, 368s
+574/771 saved, batch success 0.98, 414s
+638/771 saved, batch success 1.00, 462s
+702/771 saved, batch success 1.00, 508s
+765/771 saved, batch success 0.98, 554s
+771/771 saved, batch success 1.00, 581s
