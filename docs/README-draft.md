@@ -10,6 +10,8 @@ I film my own hand putting a named fruit into a bowl and say the instruction out
 |---|---|
 | Image policy, target-conditioned (FiLM ResNet-18), 3 seeds | **97.3%** success on new layouts, **98.0%** on layouts from held-out clips, **0%** wrong fruit |
 | Same policy without conditioning the vision on the target | 27% success, 51% wrong fruit |
+| ACT (lerobot, target one-hot in the state), 30k steps | 13% / 15%, 16–25% wrong fruit |
+| Diffusion Policy (lerobot, target one-hot in the state), 30k steps | 19% / 8%, 43–52% wrong fruit |
 | SmolVLA (450M VLA) fine-tuned on the same demos, 30k steps | 22% on new layouts, 20% on held-out-clip layouts (10% / 8% at 10k) |
 | World model, success prediction for perturbed plans | 73–77% (a two-line kinematic rule: 90%) |
 
@@ -28,7 +30,7 @@ I film my own hand putting a named fruit into a bowl and say the instruction out
 1. **Replaying my hand path frame by frame works, but cannot be learned.** Object-relative retargeting with an approach cone and rim clearance replays 92% of clips with ground-truth hands (86% with tracked hands). A policy trained on 11k such replays reaches only 26%, even with privileged state: every clip brings its own start point, detours and timing.
 2. **Human decisions, robot timing.** Each clip is reduced to object-relative keyframes executed by a closed-loop controller. Demos: 99.8% success; privileged-state policy: 91%; image policy: 97%.
 3. **Grounding needs conditioning.** Concatenating a target embedding after the image encoders let the policy ignore it; FiLM-conditioning both encoders fixed it.
-4. **The VLA improves with training but stays far behind.** Going from 10k to 30k steps doubled SmolVLA's success (10% to 22%), but it is uneven across fruits (pear 39–54%, persimmon 0–17%) and still puts a wrong fruit in the bowl 7–11% of the time. With 771 demos, a small FiLM-conditioned ResNet grounds the instruction far better than a 450M VLA.
+4. **The VLA improves with training but stays far behind.** Going from 10k to 30k steps doubled SmolVLA's success (10% to 22%), but it is uneven across fruits (pear 39–54%, persimmon 0–17%) and still puts a wrong fruit in the bowl 7–11% of the time. With 771 demos, a small FiLM-conditioned ResNet grounds the instruction far better than a 450M VLA, and far better than the standard lerobot baselines (ACT 13%, Diffusion Policy 19%), which get the target only through the state vector and put the wrong fruit in the bowl up to half the time.
 5. **World model: good open loop, poor as a policy evaluator.** Along a real action sequence it tracks the fruit within 1–1.5 cm and predicts success on clean demos 99–100% correctly. On perturbed plans it loses to a kinematic rule, and running policies inside it ranks them poorly (Spearman 0.38–0.59) because errors compound in closed loop.
 
 ## Design choices

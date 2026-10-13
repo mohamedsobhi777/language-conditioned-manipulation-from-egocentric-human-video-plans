@@ -1,8 +1,10 @@
-"""Closed-loop evaluation of a trained SmolVLA checkpoint in FruitToBowl-v1 (Colab).
+"""Closed-loop evaluation of a trained lerobot checkpoint (SmolVLA, ACT, Diffusion Policy) in FruitToBowl-v1.
 
 Layouts: random (seeded, disjoint from training seeds) or taken from the
 held-out human clips (--layouts-file). The instruction comes from the env's
 templates. The policy acts at 10 Hz; each action is held for 2 sim steps.
+Policies without a language input get the target fruit as a one-hot appended
+to the state (--target-state), matching to_lerobot.py --target-state.
 """
 import argparse, json, sys, time
 from pathlib import Path
@@ -11,8 +13,8 @@ sys.path.insert(0, ".")
 import fruitbowl
 from fruitbowl import rollout
 from fruitbowl.env import FRUITS, HELDOUT_TEMPLATES
-from lerobot.policies.smolvla.modeling_smolvla import SmolVLAPolicy
-from lerobot.policies.factory import make_pre_post_processors
+from lerobot.configs.policies import PreTrainedConfig
+from lerobot.policies.factory import get_policy_class, make_pre_post_processors
 
 p = argparse.ArgumentParser()
 p.add_argument("--ckpt", required=True)
@@ -25,11 +27,17 @@ p.add_argument("--cam-keys", default="observation.images.camera1,observation.ima
 p.add_argument("--video", help="mp4 of the first batch")
 p.add_argument("--paraphrase", action="store_true", help="use instruction phrasings never seen in training")
 p.add_argument("--n-action-steps", type=int, default=None, help="execute this many actions of each predicted chunk before replanning")
+p.add_argument("--size", type=int, help="resize both cameras to size x size (as in to_lerobot.py --size)")
+p.add_argument("--target-state", action="store_true", help="append a one-hot of the target fruit to the state")
+p.add_argument("--temporal-ensemble", type=float, help="ACT only: replan every step and average overlapping chunks with this coefficient")
 p.add_argument("--out", required=True)
 args = p.parse_args()
 
-policy = SmolVLAPolicy.from_pretrained(args.ckpt).to("cuda").eval()
-if args.n_action_steps:
+cfg = PreTrainedConfig.from_pretrained(args.ckpt)
+if args.temporal_ensemble is not None:
+    cfg.temporal_ensemble_coeff, cfg.n_action_steps = args.temporal_ensemble, 1
+policy = get_policy_class(cfg.type).from_pretrained(args.ckpt, config=cfg).to("cuda").eval()
+if args.n_action_steps and args.temporal_ensemble is None:
     policy.config.n_action_steps = args.n_action_steps
 pre, post = make_pre_post_processors(policy.config, pretrained_path=args.ckpt)
 base_key, wrist_key = args.cam_keys.split(",")
@@ -53,9 +61,16 @@ for b in range(0, args.episodes, args.num_envs):
     ever = torch.zeros(args.num_envs, dtype=torch.bool, device=u.device)
     for k in range(args.policy_steps):
         o = u.get_obs()
-        img = lambda c: o["sensor_data"][c]["rgb"].permute(0, 3, 1, 2).float()/255
+        def img(c):
+            x = o["sensor_data"][c]["rgb"].permute(0, 3, 1, 2).float()
+            if args.size:   # same area resize and uint8 rounding as the training data
+                x = torch.nn.functional.interpolate(x, size=(args.size, args.size), mode="area").round()
+            return x/255
+        state = rollout.robot_state(u).float()
+        if args.target_state:
+            state = torch.cat([state, torch.eye(3, device=state.device)[u.target.long()]], 1)
         batch = {base_key: img("base_camera"), wrist_key: img("hand_camera"),
-                 "observation.state": rollout.robot_state(u).float(), "task": list(u.instructions)}
+                 "observation.state": state, "task": list(u.instructions)}
         with torch.no_grad():
             action = post(policy.select_action(pre(batch)))
         a = rollout.to_env_action(action.to(u.device), u.device)
@@ -68,7 +83,7 @@ for b in range(0, args.episodes, args.num_envs):
         results.append(dict(target=FRUITS[int(u.target[i])], instruction=u.instructions[i],
                             success=bool(info["success"][i]), ever=bool(ever[i]), others_in_bowl=bool(info["others_in_bowl"][i])))
     print(f"{len(results)} episodes, success {np.mean([r['success'] for r in results]):.3f}, {time.time()-t0:.0f}s", flush=True)
-summary = dict(ckpt=args.ckpt, n_action_steps=policy.config.n_action_steps, paraphrase=args.paraphrase, episodes=len(results), success=float(np.mean([r["success"] for r in results])),
+summary = dict(ckpt=args.ckpt, policy=policy.config.type, temporal_ensemble=args.temporal_ensemble, target_state=args.target_state, n_action_steps=policy.config.n_action_steps, paraphrase=args.paraphrase, episodes=len(results), success=float(np.mean([r["success"] for r in results])),
                per_fruit={f: float(np.mean([r["success"] for r in results if r["target"] == f] or [np.nan])) for f in FRUITS},
                wrong_fruit_in_bowl=float(np.mean([r["others_in_bowl"] for r in results])), layouts_file=args.layouts_file)
 print(json.dumps(summary, indent=1))
