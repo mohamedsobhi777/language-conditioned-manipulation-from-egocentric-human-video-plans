@@ -23,15 +23,36 @@ def video_info(path):
     return dict(width=s["width"], height=s["height"], fps=num/den)
 
 
-def read_frames(path, fps=30, width=1920):
-    """Decode at a fixed frame rate and width (ffmpeg applies the phone's rotation flag)."""
-    info = video_info(path)
-    probe = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-frames:v", "1", "-vf", f"scale={width}:-2",
-                            "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True, check=True).stdout
-    H = len(probe)//(width*3)
-    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-vf", f"fps={fps},scale={width}:-2",
-                          "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True, check=True).stdout
+# iPhone HDR video (HLG, BT.2020) tone-mapped to standard colour, so detection sees normal images.
+TONEMAP = "zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv"
+
+
+def is_hdr(path):
+    out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=color_transfer",
+                          "-of", "csv=p=0", str(path)], capture_output=True, text=True).stdout.strip()
+    return out in ("arib-std-b67", "smpte2084")
+
+
+def read_frames(path, fps=30, width=None, start=0.0, count=None):
+    """Decode at a fixed frame rate (ffmpeg applies the phone's rotation flag), at native
+    size unless `width` is given, tone-mapping HDR clips."""
+    vf = ([TONEMAP] if is_hdr(path) else []) + [f"fps={fps}"] + ([f"scale={width}:-2"] if width else [])
+    cmd = ["ffmpeg", "-v", "error", "-ss", str(start), "-i", str(path), "-vf", ",".join(vf)]
+    # Frame size after rotation and scaling, from one decoded PNG.
+    import imageio.v3 as iio
+    png = subprocess.run(cmd + ["-frames:v", "1", "-f", "image2pipe", "-vcodec", "png", "-"], capture_output=True, check=True).stdout
+    H, width = iio.imread(png).shape[:2]
+    raw = subprocess.run(cmd + (["-frames:v", str(count)] if count else []) + ["-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+                         capture_output=True, check=True).stdout
     return np.frombuffer(raw, np.uint8).reshape(-1, H, width, 3), fps
+
+
+def calibrate_clips(paths, seconds=0.3):
+    """One focal length for the whole session (same phone and lens) and a board pose per
+    clip, from a still frame at the start of each clip. Lets the phone move a little
+    between clips as long as the board does not."""
+    first = {Path(p).stem: read_frames(p, start=seconds, count=1)[0][0] for p in paths}
+    return perception.calibrate_views(first), first
 
 
 def calibrate_session(calib_path, detector):
@@ -41,8 +62,8 @@ def calibrate_session(calib_path, detector):
     return calib, protos
 
 
-def plan_from_clip(path, calib, protos, detector, tracker, target=None, transcribe=True):
-    frames, fps = read_frames(path)
+def plan_from_clip(path, calib, protos, detector, tracker, target=None, transcribe=True, frames=None):
+    frames, fps = frames if frames is not None else read_frames(path)
     instruction = perception.transcribe(path) if transcribe else ""
     spoken = perception.target_from_text(instruction)
     target = spoken or target

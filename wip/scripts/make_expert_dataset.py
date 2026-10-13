@@ -3,7 +3,7 @@
 Default: the unstyled scripted expert (comparison: no human input).
 --styled: each episode is styled by one human clip (style_from_plan), with that
 clip's target fruit; held-out clips are excluded. This is the main dataset."""
-import argparse, sys, time
+import argparse, json, sys, time
 from pathlib import Path
 import imageio, numpy as np, torch, gymnasium as gym
 sys.path.insert(0, ".")
@@ -21,11 +21,14 @@ p.add_argument("--out", default=str(Path.home()/"data/fruitbowl/demos_expert"))
 p.add_argument("--styled", action="store_true")
 p.add_argument("--plans", help="styled from a processed session (plans.pkl) instead of EgoDex clips")
 p.add_argument("--holdout", type=int, nargs="*", default=[3, 11, 19, 27, 35, 43])
+p.add_argument("--exclude", help="heldout_layouts.json: clips listed there are not used for training")
 args = p.parse_args()
 if args.plans:
     import pickle
     args.styled = True
-    plans = [pl for pl in pickle.load(open(args.plans, "rb")) if pl["clip"].startswith(("train", "recover"))]
+    excluded = {h["clip"] for h in json.load(open(args.exclude))} if args.exclude else set()
+    plans = [pl for pl in pickle.load(open(args.plans, "rb")) if not pl["clip"].startswith("heldout") and pl["clip"] not in excluded]
+    print(f"{len(plans)} training plans (excluded {sorted(excluded)})", flush=True)
     for pl in plans: pl["episode"] = pl["clip"]
 else:
     plans = [pl for pl in egodex.human_plans("wilor")[0] if pl["episode"] not in args.holdout] if args.styled else []

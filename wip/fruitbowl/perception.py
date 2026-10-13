@@ -61,6 +61,28 @@ def calibrate(frames, focal_guess=None):
     return dict(K=K, R_ct=R_ct, t_ct=t_ct, reproj_px=float(err), corners=int(np.mean([len(c) for c in imgs])))
 
 
+def calibrate_views(frames):
+    """Shared intrinsics from several fixed-board views ({name: rgb}) and the board pose in
+    each: {name: calib dict} in the format of `calibrate`."""
+    names = [n for n in frames]
+    H, W = frames[names[0]].shape[:2]
+    objs, imgs, used = [], [], []
+    for n in names:
+        o, c = detect_board(cv2.cvtColor(frames[n], cv2.COLOR_RGB2GRAY))
+        if o is not None: objs.append(o); imgs.append(c); used.append(n)
+    if not objs: raise RuntimeError("calibration board not found")
+    f0 = 0.9*max(W, H)
+    K0 = np.array([[f0, 0, W/2], [0, f0, H/2], [0, 0, 1]])
+    flags = (cv2.CALIB_USE_INTRINSIC_GUESS | cv2.CALIB_FIX_PRINCIPAL_POINT | cv2.CALIB_FIX_ASPECT_RATIO |
+             cv2.CALIB_ZERO_TANGENT_DIST | cv2.CALIB_FIX_K1 | cv2.CALIB_FIX_K2 | cv2.CALIB_FIX_K3)
+    err, K, dist, rvecs, tvecs = cv2.calibrateCamera(objs, imgs, (W, H), K0, np.zeros(5), flags=flags)
+    out = {}
+    for n, rv, tv, c in zip(used, rvecs, tvecs, imgs):
+        R_cb = cv2.Rodrigues(rv)[0]; t_cb = tv.ravel()
+        out[n] = dict(K=K, R_ct=R_cb @ R_TABLE_FROM_BOARD.T, t_ct=R_cb @ RECT_CENTRE_B + t_cb, reproj_px=float(err), corners=len(c))
+    return out
+
+
 def camera_to_table(p_c, calib):
     """Camera-frame points (..., 3) -> table frame."""
     return (p_c - calib["t_ct"]) @ calib["R_ct"]

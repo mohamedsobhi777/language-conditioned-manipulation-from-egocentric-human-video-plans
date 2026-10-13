@@ -1,10 +1,10 @@
 {
  "calibration": {
   "focal_true": 1450.0,
-  "focal_est": 1443.1487208007263,
-  "reproj_px": 0.11182946867590446,
+  "focal_est": 1436.039105918309,
+  "reproj_px": 0.1500954855594699,
   "corners": 24,
-  "table_point_err_mm": 2.681430372309987
+  "table_point_err_mm": 4.429918637777066
  },
  "detection_sim": {
   "per_name": {

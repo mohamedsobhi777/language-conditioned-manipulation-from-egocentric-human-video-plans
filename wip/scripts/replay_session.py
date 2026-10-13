@@ -16,9 +16,16 @@ p.add_argument("--out", default="results/replay_session.json")
 args = p.parse_args()
 
 plans = pickle.load(open(args.plans, "rb"))
+from fruitbowl.env import HALF
+clampxy = lambda v, r: np.clip(v, -(HALF - r), HALF - r)
 layouts = []
 for pl in plans:
-    l = dict(bowl=pl["bowl_xy"], fruits=pl["fruits_xy"], target=pl["target"])
+    # The measured layout, kept inside the simulated work area. A clip that started with
+    # another fruit already in the bowl replays in a sampled layout (same target).
+    if pl.get("in_bowl_at_start"):
+        l = dict(target=pl["target"])
+    else:
+        l = dict(bowl=clampxy(pl["bowl_xy"], 0.09), fruits=clampxy(pl["fruits_xy"], 0.04), target=pl["target"])
     if pl.get("instruction"): l["instruction"] = pl["instruction"]
     layouts.append(l)
 env = gym.make("FruitToBowl-v1", num_envs=len(plans), obs_mode="state", control_mode="pd_ee_pose",
