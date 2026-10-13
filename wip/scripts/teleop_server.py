@@ -6,13 +6,16 @@ cameras in a window, with the instruction on top.
 
 Mapping (relative, with a clutch, like a surgical robot):
   - position: while engaged, the gripper target moves by the hand's displacement
-    since engaging (thumb-index midpoint, in a table frame aligned with where
-    the phone was looking when you engaged), times --scale;
-  - yaw: the change of the knuckle line's heading since engaging;
+    since engaging (thumb-index midpoint, smoothed, in a table frame aligned with
+    where the phone was looking when you engaged), times --scale (default 2, so the
+    whole table fits in the phone's view). When the hand leaves the phone's view the
+    robot holds still; when it comes back, anywhere, control resumes from there;
+  - yaw: off by default (y toggles): the change of the knuckle line's heading;
   - gripper: closed while thumb and index tips are less than 3 cm apart (open above 5 cm).
 
 Keys (in the window):
   space  engage / disengage the clutch (disengage to re-centre your hand)
+  y      toggle yaw control
   r      new episode: new layout and instruction, recording starts
   s      save the episode now      d  discard it and reset      q  quit
 An episode is saved automatically 1.5 s after the task succeeds.
@@ -36,7 +39,8 @@ from fruitbowl.expert import BASE
 p = argparse.ArgumentParser()
 p.add_argument("--port", type=int, default=9876)
 p.add_argument("--out", default=str(Path.home()/"data/fruitbowl/demos_teleop"))
-p.add_argument("--scale", type=float, default=1.0, help="robot metres per hand metre")
+p.add_argument("--scale", type=float, default=2.0, help="robot metres per hand metre")
+p.add_argument("--smooth", type=float, default=0.35, help="weight of the new hand sample in the exponential filter")
 p.add_argument("--seed", type=int, default=900_000)
 p.add_argument("--max-seconds", type=float, default=60)
 p.add_argument("--replay", help="jsonl of recorded packets (teleop_receiver.py --save) instead of the phone")
@@ -56,7 +60,7 @@ class Phone:
     """Latest packet from the app (UDP), or from a recorded log replayed in real time."""
 
     def __init__(self):
-        self.last, self.packets = None, []
+        self.last, self.packets, self.uv = None, [], None
         if args.replay:
             self.log = [json.loads(l) for l in open(args.replay)]
             self.t0, self.i = time.time(), 0
@@ -84,6 +88,8 @@ class Phone:
         if np.isnan(xyz[[WRIST, THUMB_TIP, INDEX_MCP, INDEX_TIP, LITTLE_MCP]]).any(): return None
         T = np.array(msg["T"]).reshape(4, 4).T                             # camera-to-world, ARKit
         cam = xyz*np.array([1, -1, -1])                                    # OpenCV camera -> ARKit camera
+        uv = np.array(h["uv"])[[THUMB_TIP, INDEX_TIP], :2].mean(0)/np.array(msg["size"])   # pinch point, 0..1 in the image
+        self.uv = uv
         return cam @ T[:3, :3].T + T[:3, 3]
 
 
@@ -102,8 +108,10 @@ def heading(J, A):
 
 
 # ---- simulator -----------------------------------------------------------------
+from mani_skill.utils import sapien_utils
+TOP = dict(pose=sapien_utils.look_at(eye=[-0.12, 0, 0.85], target=[0.0, 0, 0]), width=320, height=320, fov=np.deg2rad(40))
 env = gym.make("FruitToBowl-v1", num_envs=1, obs_mode="rgb", control_mode="pd_ee_pose", robot_uids="panda_wristcam",
-               sim_backend="physx_cpu")
+               sim_backend="physx_cpu", render_mode="rgb_array", human_render_camera_configs=TOP)
 u = env.unwrapped
 out = Path(args.out); out.mkdir(parents=True, exist_ok=True)
 n_saved = len(list(out.glob("ep_*.npz")))
@@ -135,38 +143,57 @@ def save(ep):
     print(f"saved {name}: {len(rec['state'])} frames, '{u.instructions[0]}', success={ep['success_at'] is not None}", flush=True)
 
 
-def view(o, ep, status):
+def view(o, ep, status, uv):
+    """Robot cameras (recorded), a top-down view and where the hand is in the phone's image (display only)."""
     base = cv2.resize(o["base_camera"]["rgb"][0].cpu().numpy(), (640, 640), interpolation=cv2.INTER_NEAREST)
     hand = cv2.resize(o["hand_camera"]["rgb"][0].cpu().numpy(), (320, 320))
-    canvas = np.full((680, 980, 3), 24, np.uint8)
-    canvas[40:680, 0:640] = base; canvas[40:360, 650:970] = hand
+    top = env.render()[0].cpu().numpy()
+    canvas = np.full((680, 1300, 3), 24, np.uint8)
+    canvas[40:680, 0:640] = base; canvas[40:360, 650:970] = hand; canvas[40:360, 975:1295] = top
     img = cv2.cvtColor(canvas, cv2.COLOR_RGB2BGR)
     cv2.putText(img, u.instructions[0], (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.9, (255, 255, 255), 2)
+    cv2.putText(img, "wrist camera", (655, 378), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (160, 160, 160), 1)
+    cv2.putText(img, "top view", (980, 378), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (160, 160, 160), 1)
     for i, line in enumerate(status):
-        cv2.putText(img, line, (655, 400 + 28*i), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (200, 230, 200), 1)
+        cv2.putText(img, line, (655, 420 + 28*i), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (200, 230, 200), 1)
+    # Phone-view indicator: the frame of the phone's image and the pinch point in it.
+    x0, y0, w, h = 990, 420, 280, 210
+    cv2.rectangle(img, (x0, y0), (x0 + w, y0 + h), (120, 120, 120), 1)
+    cv2.putText(img, "your hand in the phone's view", (x0, y0 - 8), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (160, 160, 160), 1)
+    if uv is not None:
+        edge = min(uv[0], 1 - uv[0], uv[1], 1 - uv[1]) < 0.12
+        cv2.circle(img, (int(x0 + uv[0]*w), int(y0 + uv[1]*h)), 9, (60, 60, 230) if edge else (90, 220, 90), -1)
     return img
 
 
-ep, engaged, ref, frames = reset(), False, None, []
+ep, engaged, ref, frames, use_yaw, smooth_pt = reset(), False, None, [], False, None
 print(f"saving to {out} ({n_saved} episodes there). Keys: space clutch, r new, s save, d discard, q quit", flush=True)
 while True:
     t_step = time.time()
     msg = phone.poll()
     J = phone.hand(msg)
     if args.auto_engage and not engaged and J is not None: engaged, ref = True, None
+    if J is None:
+        ref, smooth_pt = None, None            # hand left the view: hold still, re-anchor when it is back
+        phone.uv = None
     if engaged and J is not None:
-        pinch_pt = (J[THUMB_TIP] + J[INDEX_TIP])/2
+        raw = (J[THUMB_TIP] + J[INDEX_TIP])/2
+        smooth_pt = raw if smooth_pt is None else (1 - args.smooth)*smooth_pt + args.smooth*raw
+        pinch_pt = smooth_pt
         if ref is None:   # (re-)engaging: remember where the hand and the robot target are now
             A = table_axes(msg)
             ref = dict(A=A, hand=pinch_pt, head=heading(J, A), target=ep["target"].copy(), yaw=ep["yaw"])
         A = ref["A"]
         ep["target"] = np.clip(ref["target"] + args.scale*(A @ (pinch_pt - ref["hand"])), WORKSPACE_LO, WORKSPACE_HI)
-        dyaw = np.remainder(heading(J, A) - ref["head"] + np.pi, 2*np.pi) - np.pi
-        ep["yaw"] = ref["yaw"] + dyaw
+        if use_yaw:
+            dyaw = np.remainder(heading(J, A) - ref["head"] + np.pi, 2*np.pi) - np.pi
+            ep["yaw"] = ref["yaw"] + dyaw
+        else:                                   # keep the yaw; re-reference so turning it back on does not jump
+            ref["head"], ref["yaw"] = heading(J, A), ep["yaw"]
         aperture = np.linalg.norm(J[THUMB_TIP] - J[INDEX_TIP])
         if aperture < CLOSE_AT: ep["grip"] = -1.0
         elif aperture > OPEN_AT: ep["grip"] = 1.0
-    if not engaged: ref = None
+    if not engaged: ref, smooth_pt = None, None
     # Command: move at most 2.5 cm per step towards the target (as the scripted expert does).
     s = rollout.robot_state(u)[0].cpu().numpy()
     tcp = s[:3] + BASE.numpy()
@@ -183,9 +210,10 @@ while True:
     if not bool(info["success"][0]) and ep["success_at"] is not None and time.time() - ep["success_at"] < 1.5: ep["success_at"] = None
     elapsed = time.time() - ep["start"]
     status = [f"clutch: {'ENGAGED' if engaged else 'free (space)'}", f"hand: {'tracked' if J is not None else 'not seen'}",
-              f"gripper: {'closed' if ep['grip'] < 0 else 'open'}", f"time: {elapsed:4.1f} s", f"saved: {n_saved}",
+              f"gripper: {'closed' if ep['grip'] < 0 else 'open'}", f"yaw control: {'on' if use_yaw else 'off (y)'}",
+              f"time: {elapsed:4.1f} s", f"saved: {n_saved}",
               "SUCCESS" if ep["success_at"] else ""]
-    img = view(u.get_obs()["sensor_data"], ep, status)
+    img = view(u.get_obs()["sensor_data"], ep, status, phone.uv)
     if args.headless:
         if args.video and ep["steps"] % 2 == 0: frames.append(img[..., ::-1])
         key = -1
@@ -194,6 +222,7 @@ while True:
         cv2.imshow("teleop", img); key = cv2.waitKey(1) & 0xFF
     done = ep["success_at"] is not None and time.time() - ep["success_at"] > 1.5
     if key == ord(" "): engaged = not engaged
+    if key == ord("y"): use_yaw = not use_yaw
     if key == ord("s") or done: save(ep); ep, ref = reset(), None; engaged = False
     elif key == ord("d") or key == ord("r") or elapsed > args.max_seconds:
         if elapsed > args.max_seconds: print("time limit, discarded", flush=True)
