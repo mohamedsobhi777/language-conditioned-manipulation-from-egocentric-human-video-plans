@@ -155,12 +155,19 @@ def locate(detections, calib):
 
 
 def transcribe(video_path, model="small"):
+    """Whisper transcript of the clip's audio, primed with the task vocabulary."""
     import whisper
-    return whisper.load_model(model).transcribe(str(video_path), language="en")["text"].strip()
+    return whisper.load_model(model).transcribe(str(video_path), language="en",
+                                                initial_prompt="Persimmon, pear, mandarin, bowl.")["text"].strip()
 
 
 def target_from_text(text):
     t = text.lower()
-    hits = {n: t.find(w) for n, words in dict(persimmon=["persimmon"], pear=["pear"], mandarin=["mandarin", "orange", "tangerine"]).items()
-            for w in words if t.find(w) >= 0}
+    # Includes common mishearings of the short word "pear" (seen: "pier").
+    words = dict(persimmon=["persimmon", "kaki"], pear=["pear", "pier", "pair", "peer", "nashi"],
+                 mandarin=["mandarin", "orange", "tangerine", "clementine"])
+    hits = {}
+    for n, ws in words.items():
+        found = [t.find(w) for w in ws if t.find(w) >= 0]
+        if found: hits[n] = min(found)
     return min(hits, key=hits.get) if hits else None

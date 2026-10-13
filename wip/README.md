@@ -13,3 +13,15 @@ Environment: `~/envs/fruit` (Python 3.10; mani_skill 3.0.1, torch 2.5 cu124, med
 | `scripts/replay_egodex.py` | retargets human trajectories (ground truth or tracked) into the sim and replays them |
 
 Results so far (`results/`): see `docs/devlog/2026-10-13.md`.
+
+## Running on a recorded session
+
+```bash
+# clips in ~/data/session1: calib.mp4, train_XX.mp4, recover_XX.mp4, heldout_XX.mp4
+python scripts/process_session.py ~/data/session1 --targets results/guide_targets.json   # plans.pkl, overlays, heldout_layouts.json
+python scripts/replay_session.py ~/data/session1/processed/plans.pkl --video results/session_replay.mp4
+python scripts/make_expert_dataset.py --plans ~/data/session1/processed/plans.pkl --episodes 771 --out ~/data/fruitbowl/demos_session1
+python scripts/image_bc.py --film --demos ~/data/fruitbowl/demos_session1 --save ~/data/fruitbowl/film_session1.pt --out results/film_session1_val.json
+python scripts/image_bc.py --film --demos ~/data/fruitbowl/demos_session1 --load ~/data/fruitbowl/film_session1.pt \
+    --layouts-file ~/data/session1/processed/heldout_layouts.json --episodes 150 --seed 20000 --out results/film_session1_heldout.json
+```

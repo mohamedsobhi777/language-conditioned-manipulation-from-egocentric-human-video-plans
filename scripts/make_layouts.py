@@ -33,9 +33,18 @@ def rows(prefix, per_fruit):
         yield f"`{prefix}_{i:02d}`", target, bowl, fruits
 
 
+import json, sys
 fmt = lambda p: f"({p[0]:.0f}, {p[1]:.0f})"
-print("| Clip | Target | Bowl | Persimmon | Pear | Mandarin |")
-print("|---|---|---|---|---|---|")
+table, targets = [], {}
 for prefix, n in (("train", 8), ("heldout", 2)):
     for clip, target, bowl, fruits in rows(prefix, n):
-        print(f"| {clip} | **{target}** | {fmt(bowl)} | " + " | ".join(fmt(f) for f in fruits) + " |")
+        table.append(f"| {clip} | **{target}** | {fmt(bowl)} | " + " | ".join(fmt(f) for f in fruits) + " |")
+        targets[clip.strip("`")] = target
+for k in range(1, 5):                      # recovery clips reuse train_01..04
+    targets[f"recover_{k:02d}"] = targets[f"train_{k:02d}"]
+if "--json" in sys.argv:
+    print(json.dumps(targets, indent=1))
+else:
+    print("| Clip | Target | Bowl | Persimmon | Pear | Mandarin |")
+    print("|---|---|---|---|---|---|")
+    print("\n".join(table))

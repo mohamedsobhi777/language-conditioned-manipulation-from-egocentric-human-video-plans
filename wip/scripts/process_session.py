@@ -58,6 +58,11 @@ for clip in clips:
     cv2.imwrite(str(out/f"{clip.stem}_overlay.jpg"), img)
 
 pickle.dump(plans, open(out/"plans.pkl", "wb"))
+# Measured layouts of the held-out clips, for evaluating policies on them.
+heldout = [dict(bowl=pl["bowl_xy"].tolist(), fruits=pl["fruits_xy"].tolist(), target=int(pl["target"]), clip=pl["clip"],
+                **({"instruction": pl["instruction"]} if pl["instruction"] else {}))
+           for pl in plans if pl["clip"].startswith("heldout")]
+json.dump(heldout, open(out/"heldout_layouts.json", "w"), indent=1)
 json.dump(dict(calibration=dict(K=calib["K"].tolist(), R_ct=calib["R_ct"].tolist(), t_ct=calib["t_ct"].tolist(),
                                 reproj_px=calib["reproj_px"]), clips=summary), open(out/"session.json", "w"), indent=1)
 print(f"{len(plans)} plans from {len(clips)} clips -> {out}")
