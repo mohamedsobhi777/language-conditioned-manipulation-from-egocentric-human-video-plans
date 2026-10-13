@@ -20,6 +20,7 @@ p.add_argument("--episodes", type=int, default=128)
 p.add_argument("--seed", type=int, default=50000)
 p.add_argument("--layouts-file")
 p.add_argument("--out", default="results/image_bc.json")
+p.add_argument("--train-seed", type=int, default=0)
 p.add_argument("--load", help="skip training; evaluate this saved policy")
 p.add_argument("--paraphrase", action="store_true", help="instruction phrasings never seen in training")
 p.add_argument("--video", help="mp4 of the first batch (first 4 envs)")
@@ -27,6 +28,7 @@ p.add_argument("--film", action="store_true", help="condition the image encoders
 p.add_argument("--save", default=str(Path.home()/"data/fruitbowl/image_bc.pt"))
 args = p.parse_args()
 dev = "cuda"
+torch.manual_seed(args.train_seed); np.random.seed(args.train_seed)
 
 # ---- data (decoded once into memory, 112x112 to keep it small) ----
 files = sorted(Path(args.demos).glob("ep_*.npz"))
@@ -147,7 +149,7 @@ summary = dict(episodes=len(res), success=float(np.mean([r["success"] for r in r
                per_fruit={f: float(np.mean([r["success"] for r in res if r["target"] == f] or [np.nan])) for f in FRUITS},
                wrong_fruit_in_bowl=float(np.mean([r["others_in_bowl"] for r in res])), demos=args.demos, steps=args.steps)
 print(json.dumps(summary, indent=1))
-summary.update(seed=args.seed, layouts_file=args.layouts_file, paraphrase=args.paraphrase, load=args.load)
+summary.update(train_seed=args.train_seed, seed=args.seed, layouts_file=args.layouts_file, paraphrase=args.paraphrase, load=args.load)
 json.dump(dict(summary=summary, episodes=res), open(args.out, "w"), indent=1)
 if args.video:
     import imageio; imageio.mimwrite(args.video, frames, fps=10)
