@@ -14,12 +14,16 @@ rectangle, with the bottom edge of the page on the rectangle's far tape line.
 import numpy as np
 import cv2
 
-SQUARES, SQUARE_M, MARKER_M = (5, 7), 0.030, 0.022
+# The board is designed with 30 mm squares and 22 mm markers. The printed copy came out
+# at 90.6% (measured: board 136 x 190 mm, bar 90 mm), with 73 mm from the bottom edge of
+# the page to the bottom edge of the squares.
+PRINT_SCALE, MARGIN_M = 0.906, 0.073
+SQUARES, SQUARE_M, MARKER_M = (5, 7), 0.030*PRINT_SCALE, 0.022*PRINT_SCALE
 BOARD = cv2.aruco.CharucoBoard(SQUARES, SQUARE_M, MARKER_M, cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_50))
 # Board frame: origin at the board's top-left corner, x to the person's right,
-# y towards the person, z into the table. The page margin below the board is
-# 67 mm and the rectangle's centre is 150 mm beyond the far tape line.
-RECT_CENTRE_B = np.array([0.075, 0.210 + 0.067 + 0.150, 0.0])
+# y towards the person, z into the table. The rectangle's centre is 150 mm beyond
+# the far tape line, where the bottom edge of the page lies.
+RECT_CENTRE_B = np.array([SQUARES[0]*SQUARE_M/2, SQUARES[1]*SQUARE_M + MARGIN_M + 0.150, 0.0])
 R_TABLE_FROM_BOARD = np.array([[0, -1.0, 0], [-1.0, 0, 0], [0, 0, -1.0]])
 
 
