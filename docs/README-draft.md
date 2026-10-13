@@ -29,7 +29,7 @@ I film my own hand putting a named fruit into a bowl and say the instruction out
 
 1. **Replaying my hand path frame by frame works, but cannot be learned.** Object-relative retargeting with an approach cone and rim clearance replays 92% of clips with ground-truth hands (86% with tracked hands). A policy trained on 11k such replays reaches only 26%, even with privileged state: every clip brings its own start point, detours and timing.
 2. **Human decisions, robot timing.** Each clip is reduced to object-relative keyframes executed by a closed-loop controller. Demos: 99.8% success; privileged-state policy: 91%; image policy: 97%.
-3. **Grounding needs conditioning.** Concatenating a target embedding after the image encoders let the policy ignore it; FiLM-conditioning both encoders fixed it.
+3. **Grounding needs conditioning.** Concatenating a target embedding after the image encoders let the policy ignore it; FiLM-conditioning both encoders fixed it, as in BC-Z's FiLM ResNet-18 [2] and RT-1 [3].
 4. **The VLA improves with training but stays far behind.** Going from 10k to 30k steps doubled SmolVLA's success (10% to 22%), but it is uneven across fruits (pear 39–54%, persimmon 0–17%) and still puts a wrong fruit in the bowl 7–11% of the time. With 771 demos, a small FiLM-conditioned ResNet grounds the instruction far better than a 450M VLA, and far better than the standard lerobot baselines (ACT 13%, Diffusion Policy 19%), which get the target only through the state vector and put the wrong fruit in the bowl up to half the time.
 5. **World model: good open loop, poor as a policy evaluator.** Along a real action sequence it tracks the fruit within 1–1.5 cm and predicts success on clean demos 99–100% correctly. On perturbed plans it loses to a kinematic rule, and running policies inside it ranks them poorly (Spearman 0.38–0.59) because errors compound in closed loop.
 
@@ -43,3 +43,10 @@ I film my own hand putting a named fruit into a bowl and say the instruction out
 ## Limitations
 
 One person, one table, simulation only, stand-in meshes, monocular depth.
+
+## References
+
+1. Perez et al., *FiLM: Visual Reasoning with a General Conditioning Layer*, AAAI 2018. arXiv:1709.07871
+2. Jang et al., *BC-Z: Zero-Shot Task Generalization with Robotic Imitation Learning*, CoRL 2021. arXiv:2202.02005
+3. Brohan et al., *RT-1: Robotics Transformer for Real-World Control at Scale*, 2022. arXiv:2212.06817
+4. He et al., *Deep Residual Learning for Image Recognition*, CVPR 2016.
