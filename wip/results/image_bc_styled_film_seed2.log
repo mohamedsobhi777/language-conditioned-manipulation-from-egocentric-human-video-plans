@@ -1,0 +1,32 @@
+771 episodes, 47675 frames
+step 0 loss 0.8574 0s
+step 2000 loss 0.0879 132s
+step 4000 loss 0.0695 265s
+step 6000 loss 0.0444 399s
+step 8000 loss 0.0365 532s
+step 10000 loss 0.0312 665s
+step 12000 loss 0.0254 798s
+step 14000 loss 0.0197 932s
+step 16000 loss 0.0178 1065s
+step 18000 loss 0.0148 1198s
+step 20000 loss 0.0128 1332s
+step 22000 loss 0.0106 1465s
+step 24000 loss 0.0084 1598s
+step 26000 loss 0.0085 1732s
+step 28000 loss 0.0070 1865s
+[33;1m2026-10-13 11:07:26,245 - mani_skill  - WARNING - No initial pose set for actor builder of bowl, setting to default pose q=[1,0,0,0], p=[0,0,0]. Not setting reasonable initial poses may slow down simulation, see https://github.com/haosulab/ManiSkill/issues/421.[0m
+[33;1m2026-10-13 11:07:26,253 - mani_skill  - WARNING - No initial pose set for actor builder of persimmon, setting to default pose q=[1,0,0,0], p=[0,0,0]. Not setting reasonable initial poses may slow down simulation, see https://github.com/haosulab/ManiSkill/issues/421.[0m
+[33;1m2026-10-13 11:07:26,259 - mani_skill  - WARNING - No initial pose set for actor builder of pear, setting to default pose q=[1,0,0,0], p=[0,0,0]. Not setting reasonable initial poses may slow down simulation, see https://github.com/haosulab/ManiSkill/issues/421.[0m
+[33;1m2026-10-13 11:07:26,263 - mani_skill  - WARNING - No initial pose set for actor builder of mandarin, setting to default pose q=[1,0,0,0], p=[0,0,0]. Not setting reasonable initial poses may slow down simulation, see https://github.com/haosulab/ManiSkill/issues/421.[0m
+{
+ "episodes": 128,
+ "success": 0.9453125,
+ "per_fruit": {
+  "persimmon": 0.972972972972973,
+  "pear": 0.868421052631579,
+  "mandarin": 0.9811320754716981
+ },
+ "wrong_fruit_in_bowl": 0.0,
+ "demos": "/home/mohamed/data/fruitbowl/demos_styled",
+ "steps": 30000
+}
