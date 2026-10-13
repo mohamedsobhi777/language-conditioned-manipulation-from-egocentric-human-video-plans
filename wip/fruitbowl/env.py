@@ -60,6 +60,18 @@ HAND = "floating_inspire_hand_right"
 HAND_START = [-0.3132, 0.0058, 0.3462, 3.0172, 0.9362, 1.6732]
 
 
+def fit_layout(bowl, fruits, bowl_r=0.09, fruit_r=0.04):
+    """Move a measured layout as a whole into the work rectangle, keeping the distances
+    between objects (clamping each object separately can push a fruit into the bowl).
+    Falls back to clamping only along an axis where the layout is wider than the rectangle."""
+    bowl, fruits = np.asarray(bowl, float), np.asarray(fruits, float)
+    pts, r = np.vstack([bowl, fruits]), np.r_[bowl_r, [fruit_r]*len(fruits)][:, None]
+    lo, hi = (pts - r).min(0), (pts + r).max(0)
+    shift = np.where(hi - lo <= 2*HALF, np.clip(0.0, -HALF - lo, HALF - hi), -(lo + hi)/2)
+    pts = np.clip(pts + shift, -(HALF - r), HALF - r)
+    return pts[0], pts[1:]
+
+
 @register_env("FruitToBowl-v1", max_episode_steps=200, asset_download_ids=["ycb"])
 class FruitToBowlEnv(BaseEnv):
     SUPPORTED_ROBOTS = ["panda", "panda_wristcam", HAND]

@@ -148,9 +148,11 @@ for c in clips:
         q = (unshift(pinch[i]) @ R.T + tt) @ K.T; cv2.circle(img, (int(q[0]/q[2]/2), int(q[1]/q[2]/2)), 12, col, 3)
     cv2.imwrite(str(out/f"{name}_overlay.jpg"), img)
 pickle.dump(plans, open(out/"plans.pkl", "wb"))
-from fruitbowl.env import HALF
-clampxy = lambda v, r: np.clip(v, -(HALF - r), HALF - r)
-held = [dict(bowl=clampxy(lay["bowl"], 0.09).tolist(), fruits=clampxy(lay["fruits"], 0.04).tolist(), target=FRUITS.index(targets[n]), clip=n)
-        for n, lay in layouts.items() if n in args.heldout]
+from fruitbowl.env import fit_layout
+held = []
+for n, lay in layouts.items():
+    if n not in args.heldout: continue
+    bowl, fruits = fit_layout(lay["bowl"], lay["fruits"])
+    held.append(dict(bowl=bowl.tolist(), fruits=fruits.tolist(), target=FRUITS.index(targets[n]), clip=n))
 json.dump(held, open(out/"heldout_layouts.json", "w"), indent=1)
 print(f"{len(plans)} plans -> {out}")
