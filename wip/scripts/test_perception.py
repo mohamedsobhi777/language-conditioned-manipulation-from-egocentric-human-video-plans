@@ -24,13 +24,14 @@ def look_at(eye, target, up=(0, 0, 1)):
 
 
 def synth_board_view(K, R_ct, t_ct, W=1920, H=1080, ppm=4000):
-    img = P.BOARD.generateImage((int(0.150*ppm), int(0.210*ppm)), marginSize=0)
+    bw, bh = P.SQUARES[0]*P.SQUARE_M, P.SQUARES[1]*P.SQUARE_M
+    img = P.BOARD.generateImage((int(bw*ppm), int(bh*ppm)), marginSize=0)
     # board plane points (metres, board frame) -> table frame -> camera
     def board_to_cam(pb):
         pt = (pb - P.RECT_CENTRE_B) @ P.R_TABLE_FROM_BOARD.T
         return pt @ R_ct.T + t_ct
     src = np.array([[0, 0], [img.shape[1], 0], [img.shape[1], img.shape[0]], [0, img.shape[0]]], np.float32)
-    pb = np.array([[0, 0, 0], [0.150, 0, 0], [0.150, 0.210, 0], [0, 0.210, 0]])
+    pb = np.array([[0, 0, 0], [bw, 0, 0], [bw, bh, 0], [0, bh, 0]])
     pc = board_to_cam(pb)
     dst = (pc[:, :2]/pc[:, 2:3]*np.diag(K)[:2] + K[:2, 2]).astype(np.float32)
     Hm = cv2.getPerspectiveTransform(src, dst)
