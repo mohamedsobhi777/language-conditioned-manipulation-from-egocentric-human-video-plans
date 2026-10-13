@@ -54,9 +54,15 @@ def sample_layout(rng, bowl_r=0.09, fruit_r=0.04, gap=0.03):
         return bowl, fruits
 
 
+HAND = "floating_inspire_hand_right"
+# Floating hand at reset: root joints (x, y, z, rx, ry, rz), palm down above the robot side of
+# the table, fingers forward and 35 deg down (dexhand.InspireKinematics.root_from_palm).
+HAND_START = [-0.3132, 0.0058, 0.3462, 3.0172, 0.9362, 1.6732]
+
+
 @register_env("FruitToBowl-v1", max_episode_steps=200, asset_download_ids=["ycb"])
 class FruitToBowlEnv(BaseEnv):
-    SUPPORTED_ROBOTS = ["panda", "panda_wristcam"]
+    SUPPORTED_ROBOTS = ["panda", "panda_wristcam", HAND]
 
     def __init__(self, *args, robot_uids="panda", robot_init_qpos_noise=0.02, **kwargs):
         self.robot_init_qpos_noise = robot_init_qpos_noise
@@ -77,8 +83,13 @@ class FruitToBowlEnv(BaseEnv):
         pose = sapien_utils.look_at(eye=CAMERA_EYE, target=CAMERA_TARGET)
         return CameraConfig("render_camera", pose, 640, 480, np.deg2rad(52), 0.01, 10)
 
+    @property
+    def is_hand(self):
+        return self.robot_uids == HAND
+
     def _load_agent(self, options: dict):
-        super()._load_agent(options, sapien.Pose(p=[-0.615, 0, 0]))
+        # The floating hand's root joints are world coordinates, so its root sits at the origin.
+        super()._load_agent(options, sapien.Pose() if self.robot_uids == HAND else sapien.Pose(p=[-0.615, 0, 0]))
 
     def _load_scene(self, options: dict):
         self.table_scene = TableSceneBuilder(env=self, robot_init_qpos_noise=self.robot_init_qpos_noise)
@@ -126,6 +137,15 @@ class FruitToBowlEnv(BaseEnv):
                 actor.set_pose(Pose.create_from_pq(p, q))
                 actor.set_linear_velocity(torch.zeros((b, 3)))
                 actor.set_angular_velocity(torch.zeros((b, 3)))
+            if self.is_hand:
+                # Coupled finger joints must start consistent with their drivers, or PhysX blows up.
+                from fruitbowl.dexhand import mimic
+                names = [j.name for j in self.agent.robot.get_active_joints()]
+                qpos = torch.zeros((b, len(names)))
+                qpos[:, :6] = torch.tensor(HAND_START)
+                for k, v in mimic({}).items(): qpos[:, names.index(k)] = v
+                self.agent.reset(qpos)
+                return
             qpos = np.array([0.0, np.pi/8, 0, -np.pi*5/8, 0, np.pi*3/4, np.pi/4, 0.04, 0.04])
             qpos = np.tile(qpos, (b, 1))
             qpos[:, :-2] += rng.normal(0, self.robot_init_qpos_noise, (b, 7))
@@ -145,28 +165,43 @@ class FruitToBowlEnv(BaseEnv):
         rel = self.fruit_positions() - self.bowl.pose.p[:, None]
         return (rel[..., :2].norm(dim=-1) < BOWL_RADIUS - 0.015) & (rel[..., 2] < 0.08)
 
+    def hand_touching(self):
+        """(N, 3) bool: any hand link pushes on each fruit with more than 0.5 N."""
+        links = self.agent.robot.get_links()
+        return torch.stack([sum(self.scene.get_pairwise_contact_forces(l, f).norm(dim=-1) for l in links) > 0.5
+                            for f in self.fruits], 1)
+
+    def palm_pose(self):
+        """Pose of the hand's palm link (floating hand) or the TCP (Panda)."""
+        if self.is_hand:
+            return self.agent.robot.links_map["right_hand_hand_base_link"].pose
+        return self.agent.tcp.pose
+
     def evaluate(self):
         inside = self.in_bowl()
         idx = torch.arange(self.num_envs, device=self.device)
         target_in = inside[idx, self.target]
         others_in = inside.sum(1) - target_in.long() > 0
-        target_actor_grasped = torch.stack([self.agent.is_grasping(f) for f in self.fruits], 1)[idx, self.target]
+        if self.is_hand:
+            target_actor_grasped = self.hand_touching()[idx, self.target]
+        else:
+            target_actor_grasped = torch.stack([self.agent.is_grasping(f) for f in self.fruits], 1)[idx, self.target]
         bowl_moved = (self.bowl.pose.p[:, 2] - self.rest_z[0]).abs() > 0.03   # tipped or lifted
         return dict(target_in_bowl=target_in, others_in_bowl=others_in, is_grasped=target_actor_grasped,
                     bowl_upset=bowl_moved,
                     success=target_in & ~others_in & ~target_actor_grasped & ~bowl_moved)
 
     def _get_obs_extra(self, info: dict):
-        obs = dict(tcp_pose=self.agent.tcp.pose.raw_pose,
+        obs = dict(tcp_pose=self.palm_pose().raw_pose,
                    target_onehot=torch.nn.functional.one_hot(self.target, 3).float())
         if "state" in self.obs_mode:
             obs.update(bowl_pos=self.bowl.pose.p, fruit_poses=torch.stack([f.pose.raw_pose for f in self.fruits], 1).flatten(1),
-                       tcp_to_target=self.target_pose()[:, :3] - self.agent.tcp.pose.p,
+                       tcp_to_target=self.target_pose()[:, :3] - self.palm_pose().p,
                        target_to_bowl=self.bowl.pose.p - self.target_pose()[:, :3])
         return obs
 
     def compute_dense_reward(self, obs, action, info):
-        tcp = self.agent.tcp.pose.p
+        tcp = self.palm_pose().p
         target = self.target_pose()[:, :3]
         reach = 1 - torch.tanh(5*(target - tcp).norm(dim=1))
         above_bowl = self.bowl.pose.p + torch.tensor([0, 0, 0.12], device=self.device)

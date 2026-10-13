@@ -13,6 +13,10 @@ import pandas as pd
 ROOT = Path.home()/"data/egodex"
 JOINTS = ["Hand", "ThumbTip", "IndexFingerTip", "ThumbKnuckle", "IndexFingerKnuckle", "MiddleFingerTip",
           "MiddleFingerKnuckle", "RingFingerTip", "LittleFingerTip"]
+# Full skeleton per hand (ARKit): wrist, thumb 4 joints, 4 fingers x 5 joints.
+HAND_JOINTS = ["Hand", "ThumbKnuckle", "ThumbIntermediateBase", "ThumbIntermediateTip", "ThumbTip"] + [
+    f"{f}{j}" for f in ("IndexFinger", "MiddleFinger", "RingFinger", "LittleFinger")
+    for j in ("Metacarpal", "Knuckle", "IntermediateBase", "IntermediateTip", "Tip")]
 
 
 class Task:
@@ -22,15 +26,15 @@ class Task:
         self.episodes = pd.read_parquet(self.dir/"meta/episodes/chunk-000/file-000.parquet")
         self.video = self.dir/"videos/observation.images.camera/chunk-000/file-000.mp4"
 
-    def episode(self, i):
+    def episode(self, i, joints=JOINTS):
         e = self.episodes.iloc[i]
         rows = self.data[self.data.episode_index == i].sort_values("frame_index")
         mat = lambda col: np.stack([np.stack(v) for v in rows[col]]).astype(np.float64)
         cam = mat("observation.state.camera")                    # (T, 4, 4) camera -> world
         K = np.stack(rows["camera_intrinsics"].iloc[0]).astype(np.float64)
-        joints = {}
+        names, joints = joints, {}
         for side in ("left", "right"):
-            for j in JOINTS:
+            for j in names:
                 joints[f"{side}{j}"] = mat(f"observation.state.{side}{j}")[:, :3, 3]   # world positions
         return dict(task=e["tasks"][0], start=float(e["videos/observation.images.camera/from_timestamp"]),
                     n=len(rows), fps=30.0, K=K, cam=cam, joints=joints)
