@@ -25,3 +25,12 @@ python scripts/image_bc.py --film --demos ~/data/fruitbowl/demos_session1 --save
 python scripts/image_bc.py --film --demos ~/data/fruitbowl/demos_session1 --load ~/data/fruitbowl/film_session1.pt \
     --layouts-file ~/data/session1/processed/heldout_layouts.json --episodes 150 --seed 20000 --out results/film_session1_heldout.json
 ```
+
+## Results page
+
+`site/index.html` is a static page of the current results; open it in a browser (no server needed).
+After new results, regenerate its data and videos from `results/`:
+
+```bash
+python scripts/make_site.py
+```

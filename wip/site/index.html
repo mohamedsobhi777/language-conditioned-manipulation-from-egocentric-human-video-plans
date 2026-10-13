@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fruit-to-Bowl Results</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Source+Sans+3:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one reading column of lab-report sections; charts are plain scaled bars, fruit colours carry meaning. */
+:root {
+  --bg: #f6f7f2; --surface: #ffffff; --fg: #1d221b; --muted: #5d6658; --line: #dde1d5;
+  --accent: #c4501b;            /* persimmon */
+  --persimmon: #c4501b; --pear: #7d8f1f; --mandarin: #e08a12;
+  --good: #2f7d4f; --bad: #b4382c;
+  --bar-bg: #e9ece2;
+  --display: "Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
+  --body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #141712; --surface: #1c2019; --fg: #e7eadf; --muted: #9aa392; --line: #30362b;
+  --accent: #f07a3e; --persimmon: #f07a3e; --pear: #b3c64a; --mandarin: #f4ad45;
+  --good: #5fbf85; --bad: #ec6f62; --bar-bg: #262b22; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #141712; --surface: #1c2019; --fg: #e7eadf; --muted: #9aa392; --line: #30362b;
+  --accent: #f07a3e; --persimmon: #f07a3e; --pear: #b3c64a; --mandarin: #f4ad45;
+  --good: #5fbf85; --bad: #ec6f62; --bar-bg: #262b22; color-scheme: dark }
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.55 var(--body); }
+.wrap { max-width: 960px; margin: 0 auto; padding-inline: 20px; padding-block: 40px 64px; display: grid; gap: 56px; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; line-height: 1.15; }
+h1 { font-size: clamp(2rem, 5vw, 3rem); font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-size: 1.5rem; font-weight: 700; }
+h3 { font-size: 1.05rem; font-weight: 500; }
+p { margin: 0; max-width: 68ch; }
+.muted { color: var(--muted); }
+.eyebrow { font: 600 0.75rem/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+section { display: grid; gap: 18px; min-width: 0; }
+header { display: grid; gap: 14px; }
+.note { border-left: 3px solid var(--mandarin); padding: 8px 14px; background: var(--surface); color: var(--muted); font-size: 0.95rem; }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+/* headline figures */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.stat { background: var(--surface); border: 1px solid var(--line); padding: 16px; display: grid; gap: 4px; }
+.stat b { font: 700 2rem/1 var(--display); }
+.stat span { color: var(--muted); font-size: 0.9rem; }
+
+/* tabs */
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.tabs button { font: 600 0.85rem var(--body); border: 1px solid var(--line); background: var(--surface); color: var(--fg);
+  padding: 6px 12px; border-radius: 999px; cursor: pointer; }
+.tabs button[aria-selected="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.tabs button:focus-visible, video:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* bar chart */
+.chart { display: grid; gap: 14px; }
+.row { display: grid; grid-template-columns: minmax(120px, 190px) 1fr; gap: 6px 14px; align-items: center; }
+.row .name { font-weight: 600; }
+.row .name small { display: block; font-weight: 400; color: var(--muted); font-size: 0.8rem; }
+.bars { display: grid; gap: 4px; min-width: 0; }
+.bar { display: grid; grid-template-columns: 1fr 52px; gap: 8px; align-items: center; font-size: 0.85rem; }
+.track { height: 14px; background: var(--bar-bg); position: relative; }
+.fill { height: 100%; background: var(--good); transition: width .35s ease; }
+.fill.wrong { background: var(--bad); }
+.bar .num { text-align: right; }
+.legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 0.85rem; color: var(--muted); }
+.key { display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -1px; }
+.axis { display: grid; grid-template-columns: minmax(120px, 190px) 1fr; gap: 14px; }
+.axis .ticks { display: grid; grid-template-columns: 1fr 52px; gap: 8px; }
+.axis .scale { display: flex; justify-content: space-between; font: 0.75rem var(--mono); color: var(--muted); }
+@media (max-width: 560px) { .row, .axis { grid-template-columns: 1fr; } .axis > span { display: none; } }
+
+/* tables */
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { font: 600 0.75rem var(--mono); text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+tr:last-child td { border-bottom: 0; }
+td.cell { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; }
+th.r { text-align: right; }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+
+/* videos */
+.videos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 18px; }
+figure { margin: 0; display: grid; gap: 8px; min-width: 0; }
+video { width: 100%; max-width: 100%; background: #000; display: block; }
+figcaption { font-size: 0.9rem; }
+figcaption b { font-family: var(--display); font-weight: 700; }
+
+/* pipeline */
+.steps { display: grid; gap: 0; border: 1px solid var(--line); background: var(--surface); }
+.step { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 14px; padding: 14px 16px; border-bottom: 1px solid var(--line); align-items: baseline; }
+.step:last-child { border-bottom: 0; }
+.step .i { font: 600 0.85rem var(--mono); color: var(--accent); }
+.step .v { font: 600 0.95rem var(--mono); text-align: right; white-space: nowrap; }
+.step p { font-size: 0.92rem; color: var(--muted); }
+@media (max-width: 560px) { .step { grid-template-columns: 28px minmax(0, 1fr); } .step .v { grid-column: 2; text-align: left; } }
+
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 24px; }
+footer { color: var(--muted); font-size: 0.85rem; border-top: 1px solid var(--line); padding-top: 16px; }
+@media (prefers-reduced-motion: reduce) { .fill { transition: none; } }
+</style>
+<script src="data.js"></script>
+</head>
+<body>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">Language-conditioned manipulation from egocentric human video</div>
+  <h1>Fruit-to-Bowl Results</h1>
+  <p>A simulated Franka Panda in ManiSkill3 hears an instruction like <em>“put the mandarin in the bowl”</em> and has to pick the right fruit out of three. Every policy below learned from the same 771 demos, built from human hand videos.</p>
+  <p class="note">Development results. The human videos are 49 public EgoDex clips; the final run replaces them with my own recordings.</p>
+  <div class="stats" id="stats"></div>
+</header>
+
+<section id="policies">
+  <div class="eyebrow">Policies</div>
+  <h2>Which model puts the right fruit in the bowl</h2>
+  <p class="muted">150 closed-loop episodes per bar. Success means the named fruit is in the bowl, the others are not, the gripper has let go and the bowl is upright.</p>
+  <div class="tabs" role="tablist" aria-label="Test set">
+    <button role="tab" id="tab-random" data-set="random" aria-selected="true">New random layouts</button>
+    <button role="tab" id="tab-heldout" data-set="heldout" aria-selected="false">Held-out human layouts</button>
+    <button role="tab" id="tab-para" data-set="paraphrase" aria-selected="false">Unseen phrasings</button>
+  </div>
+  <p class="muted" id="setnote"></p>
+  <div class="legend"><span><i class="key" style="background:var(--good)"></i>success</span><span><i class="key" style="background:var(--bad)"></i>wrong fruit ended up in the bowl</span></div>
+  <div class="chart" id="chart"></div>
+  <div class="axis"><span></span><div class="ticks"><div class="scale"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div><span></span></div></div>
+</section>
+
+<section id="fruits">
+  <div class="eyebrow">Per fruit</div>
+  <h2>Success by target fruit</h2>
+  <p class="muted">The weaker models lean on the pear and rarely manage the persimmon, a sign they are not really following the instruction. Same test set as the tab above.</p>
+  <div class="tablewrap"><table id="fruit-table"></table></div>
+</section>
+
+<section id="videos">
+  <div class="eyebrow">Rollouts</div>
+  <h2>What the policies do</h2>
+  <p class="muted">First four environments of the random-layout test, side by side, over-shoulder view.</p>
+  <div class="videos" id="videos-grid"></div>
+</section>
+
+<section id="pipeline">
+  <div class="eyebrow">From human video to robot demos</div>
+  <h2>Pipeline, step by step</h2>
+  <div class="steps">
+    <div class="step"><span class="i">1</span><div><h3>Hand tracking (WiLoR)</h3><p>Hand found in 73% of frames (MediaPipe: 65%). Grip opening error 0.8 cm.</p></div><span class="v">4.8 cm pinch error</span></div>
+    <div class="step"><span class="i">2</span><div><h3>Camera and table from the ChArUco board</h3><p>Synthetic test: focal length 1443 vs 1450 px.</p></div><span class="v">2.7 mm table error</span></div>
+    <div class="step"><span class="i">3</span><div><h3>Finding and naming the fruit (OWLv2)</h3><p>Naming by appearance from the calibration clip: 100%. By text prompt alone: 38%.</p></div><span class="v">0.8 cm position error</span></div>
+    <div class="step"><span class="i">4</span><div><h3>Spoken instruction (Whisper)</h3><p>Primed with the fruit names, so “pear” no longer comes out as “pier”.</p></div><span class="v">6 / 6 correct</span></div>
+    <div class="step"><span class="i">5</span><div><h3>Frame-by-frame replay on the Panda</h3><p>92% with ground-truth hand poses, 86% with tracked hands (44 clips).</p></div><span class="v">86% replayed</span></div>
+    <div class="step"><span class="i">6</span><div><h3>Human keyframes, robot timing</h3><p>38 human plans × random layouts. Keeps approach direction, grasp angle, lift, carry and release heights.</p></div><span class="v">771 demos, 99.8% valid</span></div>
+  </div>
+</section>
+
+<section class="two">
+  <div style="display:grid;gap:14px;min-width:0">
+    <div class="eyebrow">Learnability</div>
+    <h2>Why keyframes instead of raw paths</h2>
+    <p class="muted">A policy given perfect simulator state, trained on each kind of demo.</p>
+    <div class="chart" id="learn"></div>
+  </div>
+  <div style="display:grid;gap:14px;min-width:0">
+    <div class="eyebrow">Ablation</div>
+    <h2>FiLM is what grounds the instruction</h2>
+    <p class="muted">Same ResNet-18 policy, 128 validation episodes. Without FiLM the target is only concatenated after the image encoders.</p>
+    <div class="chart" id="film"></div>
+  </div>
+</section>
+
+<section id="wm">
+  <div class="eyebrow">World model</div>
+  <h2>Accurate open loop, weak as a policy judge</h2>
+  <div class="tablewrap"><table>
+    <tr><th>Test</th><th class="r">World model</th><th>Reference</th></tr>
+    <tr><td>Fruit position along a real action sequence</td><td class="cell">1–1.5 cm</td><td class="muted">—</td></tr>
+    <tr><td>Predicts success of clean demos</td><td class="cell">99–100%</td><td class="muted">—</td></tr>
+    <tr><td>Predicts success of perturbed plans</td><td class="cell">74–77%</td><td class="muted">simple kinematic rule: 90%</td></tr>
+    <tr><td>Ranks policies by running them inside the model (Spearman)</td><td class="cell">0.38–0.59</td><td class="muted">1.0 would be a perfect ranking</td></tr>
+  </table></div>
+</section>
+
+<footer>
+  Sources: result files in <span class="num">wip/results/</span> of the plans repo (<span class="num">film_test_*.json</span>, <span class="num">smolvla_styled_s30_*.json</span>, <span class="num">act_*.json</span>, <span class="num">diffusion_*.json</span>, <span class="num">image_bc_styled*.json</span>) and the devlog of 13 Oct 2026. ACT and Diffusion Policy get the target fruit as a one-hot in the robot state; for them “unseen phrasings” is just another random-layout set.
+</footer>
+</div>
+
+<script>
+const R = window.RESULTS;
+const NOTES = {
+  random: "Random bowl and fruit positions never seen in training.",
+  heldout: "Bowl and fruit positions measured from the 6 human clips held out of training.",
+  paraphrase: "Instructions worded in ways never used in training, e.g. \u201ccould you drop the pear into the bowl\u201d.",
+};
+const ours = R.policies[0], best = R.policies.slice(1).reduce((a, b) => b.sets.random.success > a.sets.random.success ? b : a);
+const f = v => (v * 100).toFixed(1).replace(/\.0$/, "") + "%";
+document.getElementById("stats").innerHTML = [
+  [f(ours.sets.random.success), `${ours.name}, new random layouts`],
+  [f(ours.sets.heldout.success), `${ours.name}, layouts from held-out human clips`],
+  [f(Math.max(...Object.values(ours.sets).map(x => x.wrong))), `wrong fruit in the bowl, ${ours.name}`],
+  [f(best.sets.random.success), `best other model (${best.name})`],
+].map(([v, l]) => `<div class="stat"><b class="num">${v}</b><span>${l}</span></div>`).join("");
+const DATA = Object.fromEntries(Object.keys(NOTES).map(k => [k, { note: NOTES[k],
+  rows: R.policies.map(p => [p.name, p.sub, p.sets[k].success, p.sets[k].wrong, p.sets[k].per_fruit]) }]));
+document.getElementById("videos-grid").innerHTML = R.policies.filter(p => p.video).map(p =>
+  `<figure><video src="${p.video}" controls muted loop playsinline preload="metadata"></video>` +
+  `<figcaption><b>${p.name}</b> \u00b7 ${(p.sets.random.success * 100).toFixed(0)}% success` +
+  (p.sets.random.wrong > 0.3 ? `, wrong fruit ${(p.sets.random.wrong * 100).toFixed(0)}%` : "") + `</figcaption></figure>`).join("");
+const pct = v => (v * 100).toFixed(v === 0 || v === 1 ? 0 : 1).replace(/\.0$/, "") + "%";
+const bar = (v, cls = "") => `<div class="bar"><div class="track"><div class="fill ${cls}" style="width:${v*100}%"></div></div><span class="num">${pct(v)}</span></div>`;
+
+function render(set) {
+  const d = DATA[set];
+  document.getElementById("setnote").textContent = d.note;
+  document.getElementById("chart").innerHTML = d.rows.map(([n, s, ok, wrong]) =>
+    `<div class="row"><div class="name">${n}<small>${s}</small></div><div class="bars">${bar(ok)}${bar(wrong, "wrong")}</div></div>`).join("");
+  const fruits = [["Persimmon", "persimmon"], ["Pear", "pear"], ["Mandarin", "mandarin"]];
+  document.getElementById("fruit-table").innerHTML =
+    `<tr><th>Policy</th>${fruits.map(([f, c]) => `<th class="r"><i class="dot" style="background:var(--${c})"></i>${f}</th>`).join("")}</tr>` +
+    d.rows.map(([n, , , , pf]) => `<tr><td>${n}</td>${pf.map(v =>
+      `<td class="cell" style="background:color-mix(in srgb, var(--good) ${Math.round(v*55)}%, transparent)">${pct(v)}</td>`).join("")}</tr>`).join("");
+  document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.set === set));
+  try { localStorage.setItem("set", set); } catch (e) {}
+}
+document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => render(b.dataset.set)));
+let start = "random"; try { start = localStorage.getItem("set") || "random"; } catch (e) {}
+render(DATA[start] ? start : "random");
+
+const simple = (id, rows) => document.getElementById(id).innerHTML = rows.map(([n, s, v, w]) =>
+  `<div class="row"><div class="name">${n}<small>${s}</small></div><div class="bars">${bar(v)}${w !== undefined ? bar(w, "wrong") : ""}</div></div>`).join("");
+simple("learn", [["Raw hand paths", "11k frame-by-frame replays", .26], ["Human keyframes", "771 styled demos", .91], ["Scripted expert", "upper bound", 1.0]]);
+simple("film", [["With FiLM", "target modulates both encoders", R.ablation.film.success, R.ablation.film.wrong], ["Without FiLM", "target concatenated after", R.ablation.nofilm.success, R.ablation.nofilm.wrong]]);
+</script>
+
+</body>
+</html>
