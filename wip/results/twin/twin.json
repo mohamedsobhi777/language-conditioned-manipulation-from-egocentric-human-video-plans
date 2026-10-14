@@ -1,0 +1,38 @@
+{
+ "clips": [
+  "IMG_5791",
+  "IMG_5792",
+  "IMG_5795",
+  "IMG_5796",
+  "IMG_5797",
+  "IMG_5798",
+  "IMG_5801",
+  "IMG_5802",
+  "IMG_5805",
+  "IMG_5809",
+  "IMG_5811",
+  "IMG_5814",
+  "IMG_5816",
+  "IMG_5818",
+  "IMG_5819",
+  "IMG_5820"
+ ],
+ "success": [
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  false,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  false
+ ]
+}

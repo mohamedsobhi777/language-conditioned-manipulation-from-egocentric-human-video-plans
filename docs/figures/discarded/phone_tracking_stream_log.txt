@@ -1,0 +1,113 @@
+listening on UDP 9876
+  0.2 Hz from 100.117.129.89 | tracking limited((extension in ARKit):__C.ARCamera.TrackingState.Reason.initializing) | hands 0
+ 29.5 Hz from 100.117.129.89 | tracking limited((extension in ARKit):__C.ARCamera.TrackingState.Reason.initializing) | hands 0
+ 29.0 Hz from 100.117.129.89 | tracking limited((extension in ARKit):__C.ARCamera.TrackingState.Reason.initializing) | hands 0
+ 30.0 Hz from 100.117.129.89 | tracking limited((extension in ARKit):__C.ARCamera.TrackingState.Reason.initializing) | hands 0
+ 30.0 Hz from 100.117.129.89 | tracking limited((extension in ARKit):__C.ARCamera.TrackingState.Reason.initializing) | hands 0
+ 27.7 Hz from 100.117.129.89 | tracking normal | hands 0
+ 32.5 Hz from 100.117.129.89 | tracking normal | hands 0
+ 30.0 Hz from 100.117.129.89 | tracking normal | hands 0
+ 28.8 Hz from 100.117.129.89 | tracking normal | hands 0
+ 30.1 Hz from 100.117.129.89 | tracking normal | hands 0
+ 30.9 Hz from 100.117.129.89 | tracking normal | hands 0
+ 30.1 Hz from 100.117.129.89 | tracking normal | hands 0
+ 30.1 Hz from 100.117.129.89 | tracking normal | hands 0
+ 30.0 Hz from 100.117.129.89 | tracking normal | hands 0
+ 30.0 Hz from 100.117.129.89 | tracking normal | hands 0
+ 30.0 Hz from 100.117.129.89 | tracking normal | hands 0
+ 28.2 Hz from 100.117.129.89 | tracking normal | hands 0
+ 32.0 Hz from 100.117.129.89 | tracking normal | hands 0
+ 29.8 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.12, 0.084, 0.185] cam, [0.027, -0.249, 0.018] world
+ 30.0 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.075, 0.055, 0.278] cam, [-0.045, -0.226, -0.018] world
+ 28.8 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.013, 0.034, 0.412] cam, [-0.064, -0.289, -0.101] world
+ 31.0 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.084, 0.114, 0.392] cam, [-0.028, -0.324, -0.062] world
+ 30.2 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.082, 0.113, 0.395] cam, [-0.023, -0.324, -0.064] world
+ 30.0 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.062, 0.108, 0.397] cam, [-0.022, -0.322, -0.061] world
+ 30.0 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.054, 0.112, 0.401] cam, [-0.022, -0.321, -0.06] world
+ 30.0 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.049, 0.098, 0.394] cam, [-0.021, -0.322, -0.061] world
+ 30.0 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.12, 0.111, 0.388] cam, [-0.027, -0.324, -0.066] world
+ 28.3 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.148, 0.096, 0.38] cam, [-0.03, -0.326, -0.068] world
+ 32.0 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.156, 0.105, 0.383] cam, [-0.03, -0.326, -0.069] world
+ 30.0 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.147, 0.102, 0.379] cam, [-0.03, -0.325, -0.066] world
+ 30.0 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.126, 0.102, 0.362] cam, [-0.044, -0.315, -0.047] world
+ 30.0 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [-0.01, 0.123, 0.306] cam, [-0.119, -0.315, 0.068] world
+ 30.1 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [-0.035, 0.128, 0.293] cam, [-0.137, -0.309, 0.097] world
+ 27.3 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [-0.044, 0.083, 0.329] cam, [-0.173, -0.306, 0.046] world
+ 32.7 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.076, 0.093, 0.344] cam, [-0.098, -0.307, -0.014] world
+ 30.0 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.133, 0.099, 0.357] cam, [-0.027, -0.315, -0.052] world
+ 30.0 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.048, 0.118, 0.322] cam, [-0.089, -0.313, 0.027] world
+ 30.1 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.038, 0.026, 0.222] cam, [-0.093, -0.176, 0.064] world
+ 30.0 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.049, 0.101, 0.296] cam, [-0.093, -0.272, 0.041] world
+ 30.1 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.064, 0.086, 0.314] cam, [-0.09, -0.271, 0.012] world
+ 29.9 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.044, 0.081, 0.292] cam, [-0.098, -0.259, 0.035] world
+ 30.0 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.043, 0.089, 0.296] cam, [-0.1, -0.265, 0.033] world
+ 30.0 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.056, 0.114, 0.329] cam, [-0.094, -0.306, 0.014] world
+ 30.0 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.104, 0.105, 0.354] cam, [-0.056, -0.309, -0.035] world
+ 28.3 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.043, 0.115, 0.324] cam, [-0.095, -0.308, 0.021] world
+ 31.8 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.094, 0.081, 0.333] cam, [-0.07, -0.278, -0.024] world
+ 30.0 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.064, 0.069, 0.3] cam, [-0.079, -0.251, 0.009] world
+ 30.0 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.058, 0.083, 0.299] cam, [-0.082, -0.268, 0.018] world
+ 30.0 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.077, 0.102, 0.3] cam, [-0.086, -0.281, 0.015] world
+ 29.9 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.051, 0.094, 0.352] cam, [-0.084, -0.294, -0.018] world
+ 30.2 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.076, 0.08, 0.302] cam, [-0.085, -0.273, 0.002] world
+ 30.0 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.08, 0.107, 0.306] cam, [-0.079, -0.308, 0.008] world
+ 30.0 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.072, 0.098, 0.299] cam, [-0.083, -0.299, 0.011] world
+ 30.0 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.067, 0.092, 0.294] cam, [-0.089, -0.299, 0.01] world
+ 30.1 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.079, 0.117, 0.31] cam, [-0.093, -0.319, 0.006] world
+ 28.3 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.062, 0.142, 0.323] cam, [-0.088, -0.319, 0.01] world
+ 31.7 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.069, 0.141, 0.321] cam, [-0.088, -0.32, 0.01] world
+ 29.8 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.079, 0.139, 0.312] cam, [-0.089, -0.319, 0.008] world
+ 30.2 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.023, 0.055, 0.313] cam, [-0.117, -0.265, -0.019] world
+ 30.0 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.056, 0.079, 0.32] cam, [-0.104, -0.294, -0.021] world
+ 30.1 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.068, 0.095, 0.32] cam, [-0.088, -0.307, -0.018] world
+ 30.0 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.045, 0.076, 0.343] cam, [-0.1, -0.298, -0.036] world
+ 29.9 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.045, 0.073, 0.329] cam, [-0.102, -0.289, -0.025] world
+ 30.2 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.053, 0.069, 0.328] cam, [-0.095, -0.288, -0.031] world
+ 29.9 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.064, 0.058, 0.327] cam, [-0.09, -0.279, -0.039] world
+ 29.9 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.058, 0.076, 0.334] cam, [-0.09, -0.299, -0.032] world
+ 28.1 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.058, 0.08, 0.338] cam, [-0.095, -0.304, -0.032] world
+ 32.0 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.059, 0.091, 0.333] cam, [-0.092, -0.313, -0.023] world
+ 29.8 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.056, 0.08, 0.332] cam, [-0.092, -0.303, -0.027] world
+ 30.1 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.066, 0.065, 0.322] cam, [-0.087, -0.283, -0.03] world
+ 30.0 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.07, 0.113, 0.338] cam, [-0.079, -0.323, -0.018] world
+ 29.9 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.077, 0.116, 0.335] cam, [-0.078, -0.323, -0.015] world
+ 30.0 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.085, 0.123, 0.339] cam, [-0.079, -0.326, -0.017] world
+ 30.1 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.077, 0.124, 0.334] cam, [-0.076, -0.324, -0.016] world
+ 29.9 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.063, 0.074, 0.307] cam, [-0.082, -0.273, -0.015] world
+ 30.1 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.064, 0.074, 0.31] cam, [-0.085, -0.278, -0.019] world
+ 30.0 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.061, 0.097, 0.304] cam, [-0.077, -0.297, -0.003] world
+ 28.4 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.073, 0.085, 0.308] cam, [-0.07, -0.289, -0.017] world
+ 31.6 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.062, 0.088, 0.298] cam, [-0.075, -0.284, -0.003] world
+ 29.9 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.06, 0.091, 0.298] cam, [-0.074, -0.287, -0.0] world
+ 30.1 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.064, 0.1, 0.299] cam, [-0.069, -0.297, 0.001] world
+ 30.0 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.071, 0.125, 0.326] cam, [-0.067, -0.325, -0.011] world
+ 29.9 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.061, 0.076, 0.327] cam, [-0.075, -0.283, -0.033] world
+ 27.9 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.065, 0.056, 0.308] cam, [-0.073, -0.265, -0.031] world
+ 32.1 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.056, 0.102, 0.32] cam, [-0.084, -0.307, -0.011] world
+ 30.1 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.058, 0.106, 0.312] cam, [-0.085, -0.31, -0.003] world
+ 29.9 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.069, 0.118, 0.32] cam, [-0.077, -0.325, -0.006] world
+ 30.1 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.054, 0.108, 0.321] cam, [-0.086, -0.314, -0.011] world
+ 28.3 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [-0.031, 0.138, 0.293] cam, [-0.144, -0.309, 0.077] world
+ 31.7 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.037, 0.051, 0.351] cam, [-0.102, -0.307, 0.024] world
+ 30.1 Hz from 100.117.129.89 | tracking normal | hands 1 | left wrist [0.105, 0.052, 0.334] cam, [-0.036, -0.311, -0.003] world
+ 29.8 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.14, 0.098, 0.27] cam, [0.041, -0.315, 0.046] world
+ 29.8 Hz from 100.117.129.89 | tracking normal | hands 1 | left wrist [0.1, 0.062, 0.312] cam, [-0.027, -0.312, 0.019] world
+ 30.0 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.056, 0.025, 0.346] cam, [-0.105, -0.305, -0.002] world
+ 30.4 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [-0.023, 0.09, 0.274] cam, [-0.126, -0.309, 0.127] world
+ 29.9 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.105, 0.096, 0.272] cam, [0.002, -0.315, 0.062] world
+ 30.0 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.07, 0.031, 0.331] cam, [-0.084, -0.307, 0.004] world
+ 30.1 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [-0.012, 0.072, 0.288] cam, [-0.132, -0.312, 0.106] world
+ 30.1 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [-0.019, 0.084, 0.277] cam, [-0.124, -0.316, 0.123] world
+ 30.0 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.072, 0.082, 0.272] cam, [-0.036, -0.314, 0.078] world
+ 30.0 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.116, 0.039, 0.308] cam, [-0.025, -0.31, 0.004] world
+ 30.0 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.009, 0.038, 0.298] cam, [-0.126, -0.307, 0.067] world
+ 30.0 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [-0.005, 0.078, 0.267] cam, [-0.114, -0.312, 0.12] world
+ 29.9 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.105, 0.057, 0.294] cam, [-0.027, -0.315, 0.03] world
+ 30.1 Hz from 100.117.129.89 | tracking normal | hands 1 | left wrist [0.083, 0.023, 0.309] cam, [-0.065, -0.308, 0.006] world
+ 30.0 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.002, 0.045, 0.293] cam, [-0.132, -0.309, 0.077] world
+ 30.1 Hz from 100.117.129.89 | tracking normal | hands 1 | left wrist [0.104, 0.026, 0.314] cam, [-0.046, -0.309, -0.003] world
+ 29.9 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [-0.009, 0.067, 0.266] cam, [-0.117, -0.307, 0.111] world
+ 29.9 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.025, 0.076, 0.267] cam, [-0.087, -0.313, 0.101] world
+ 30.0 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.13, 0.065, 0.277] cam, [0.001, -0.318, 0.032] world
+ 30.1 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.032, 0.081, 0.247] cam, [-0.066, -0.309, 0.109] world
+ 29.9 Hz from 100.117.129.89 | tracking normal | hands 1 | right wrist [0.026, 0.102, 0.237] cam, [-0.067, -0.316, 0.136] world

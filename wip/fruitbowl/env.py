@@ -76,8 +76,11 @@ def fit_layout(bowl, fruits, bowl_r=0.09, fruit_r=0.04):
 class FruitToBowlEnv(BaseEnv):
     SUPPORTED_ROBOTS = ["panda", "panda_wristcam", HAND]
 
-    def __init__(self, *args, robot_uids="panda", robot_init_qpos_noise=0.02, **kwargs):
+    def __init__(self, *args, robot_uids="panda", robot_init_qpos_noise=0.02, extra_visuals=(), **kwargs):
+        """extra_visuals: mesh files (world coordinates) added as static, visual-only scenery,
+        e.g. the calibration sheet for the side-by-side demo videos."""
         self.robot_init_qpos_noise = robot_init_qpos_noise
+        self.extra_visuals = list(extra_visuals)
         super().__init__(*args, robot_uids=robot_uids, **kwargs)
 
     @property
@@ -111,6 +114,11 @@ class FruitToBowlEnv(BaseEnv):
         for name in FRUITS:
             model_id, scale = FRUIT_MODELS[name]
             self.fruits.append(ycb_builder(self.scene, model_id, scale).build(name=name))
+        for i, path in enumerate(self.extra_visuals):
+            builder = self.scene.create_actor_builder()
+            builder.add_visual_from_file(str(path))
+            builder.initial_pose = sapien.Pose()
+            builder.build_kinematic(name=f"scenery_{i}")
         self.target = torch.zeros(self.num_envs, dtype=torch.long, device=self.device)
         self.instructions = [""]*self.num_envs
 
