@@ -26,19 +26,19 @@ const C = pres.SchemeColor;
 
 // ---- layouts -----------------------------------------------------------------
 pres.defineSlideMaster({
-  title: "TITLE_DARK", background: { color: C.text1 },
+  title: "TITLE_DARK", background: { color: C.background1 },
   objects: [
-    { placeholder: { options: { name: "title", type: "title", x: 0.6, y: 1.5, w: 7.0, h: 2.4, fontSize: 40, bold: true, align: "left", color: C.background1, valign: "bottom", margin: 0 }, text: "" } },
-    { placeholder: { options: { name: "body", type: "body", x: 0.6, y: 4.1, w: 7.0, h: 1.5, fontSize: 18, align: "left", color: C.background2, valign: "top", margin: 0 }, text: "" } },
+    { placeholder: { options: { name: "title", type: "title", x: 0.6, y: 1.5, w: 7.0, h: 2.4, fontSize: 40, bold: true, align: "left", color: C.text1, valign: "bottom", margin: 0 }, text: "" } },
+    { placeholder: { options: { name: "body", type: "body", x: 0.6, y: 4.1, w: 7.0, h: 1.5, fontSize: 18, align: "left", color: C.text2, valign: "top", margin: 0 }, text: "" } },
   ],
 });
 pres.defineSlideMaster({
-  title: "SECTION_DARK", background: { color: C.text2 },
+  title: "SECTION_DARK", background: { color: C.background1 },
   objects: [
-    { placeholder: { options: { name: "title", type: "title", x: 0.6, y: 2.6, w: 12.1, h: 1.3, fontSize: 40, bold: true, align: "left", color: C.background1, margin: 0 }, text: "" } },
-    { placeholder: { options: { name: "body", type: "body", x: 0.6, y: 3.95, w: 12.1, h: 1.0, fontSize: 18, align: "left", color: C.background2, margin: 0 }, text: "" } },
+    { placeholder: { options: { name: "title", type: "title", x: 0.6, y: 2.6, w: 12.1, h: 1.3, fontSize: 40, bold: true, align: "left", color: C.text1, margin: 0 }, text: "" } },
+    { placeholder: { options: { name: "body", type: "body", x: 0.6, y: 3.95, w: 12.1, h: 1.0, fontSize: 18, align: "left", color: C.text2, margin: 0 }, text: "" } },
   ],
-  slideNumber: { x: 12.4, y: 6.95, w: 0.5, h: 0.3, fontSize: 10, color: C.background2, align: "right" },
+  slideNumber: { x: 12.4, y: 6.95, w: 0.5, h: 0.3, fontSize: 10, color: C.accent5, align: "right" },
 });
 pres.defineSlideMaster({
   title: "CONTENT", background: { color: C.background1 },
@@ -294,7 +294,7 @@ bullets(slide, [
   "Textures from my video on the simulated fruit and bowl: a closer digital twin",
   "Metric hand tracking from a headset (PICO) to remove height noise",
   "RL fine-tuning in GPU-parallel simulation on top of the learned policy",
-], { x: 8.1, y: 1.6, w: 4.6, h: 4.6, fontSize: 16, color: C.background1 });
+], { x: 8.1, y: 1.6, w: 4.6, h: 4.6, fontSize: 16, color: C.text1 });
 slide.addNotes("What this does not show yet, and what I would do next with more time.");
 
 // ---- write ----------------------------------------------------------------------
