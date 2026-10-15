@@ -13,6 +13,7 @@ import fruitbowl
 from fruitbowl import recording, rollout
 from fruitbowl.env import fit_layout
 from fruitbowl.expert import Expert, style_from_plan
+from fruitbowl.embodiments import Arm
 
 p = argparse.ArgumentParser()
 p.add_argument("session")
@@ -20,6 +21,7 @@ p.add_argument("--clips", nargs="*")
 p.add_argument("--out", default="results/twin")
 p.add_argument("--steps", type=int, default=220)
 p.add_argument("--height", type=int, default=640)
+p.add_argument("--robot", default="panda", help="panda, xarm6_robotiq or widowxai (embodiments.ARMS)")
 args = p.parse_args()
 S = Path(args.session).expanduser(); out = Path(args.out); out.mkdir(parents=True, exist_ok=True)
 plans = {pl["clip"]: pl for pl in pickle.load(open(S/"processed/plans.pkl", "rb"))}
@@ -70,13 +72,15 @@ for n in names:
     pl = plans[n]
     # The exact measured layout (the arm reaches it), so the two views match object for object.
     layouts.append(dict(bowl=pl["bowl_xy"], fruits=pl["fruits_xy"], target=pl["target"]))
-env = gym.make("FruitToBowl-v1", num_envs=len(names), obs_mode="state", control_mode="pd_ee_pose", sim_backend="physx_cuda",
+env = gym.make("FruitToBowl-v1", num_envs=len(names), obs_mode="state", sim_backend="physx_cuda", robot_uids=args.robot,
+               control_mode="pd_joint_pos" if args.robot == "widowxai" else "pd_ee_pose",
                extra_visuals=[sheet_mesh(out)],
                render_mode="rgb_array", human_render_camera_configs=dict(pose=sapien.Pose(M), width=w, height=h, fov=fovy))
 u = env.unwrapped
 env.reset(seed=0, options=dict(layouts=layouts))
-rollout.settle(env)
-ex = Expert(env, styles=[style_from_plan(plans[n], fps=plans[n]["fps"]) for n in names])
+arm = Arm(env)
+for _ in range(10): env.step(arm.hold())
+ex = Expert(env, styles=[style_from_plan(plans[n], fps=plans[n]["fps"]) for n in names], arm=arm)
 sim = []
 for k in range(args.steps):
     obs, r, term, trunc, info = env.step(ex.act())
@@ -95,7 +99,7 @@ for i, n in enumerate(names):
     frames = []
     for a, b in zip(pad(real), pad(sim[i])):
         a, b = a.copy(), b.copy()
-        label(a, f"my clip {n[4:]}"); label(b, "robot, same camera")
+        label(a, f"my clip {n[4:]}"); label(b, {"panda": "Franka Panda", "xarm6_robotiq": "xArm6 + Robotiq", "widowxai": "WidowX AI"}.get(args.robot, args.robot))
         frames.append(np.concatenate([a, np.full((h, 8, 3), 255, np.uint8), b], 1))
     imageio.mimwrite(out/f"{n}.mp4", frames, fps=10, quality=8, macro_block_size=1)
     pairs.append(np.stack(frames))

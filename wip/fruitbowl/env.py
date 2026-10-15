@@ -74,7 +74,7 @@ def fit_layout(bowl, fruits, bowl_r=0.09, fruit_r=0.04):
 
 @register_env("FruitToBowl-v1", max_episode_steps=200, asset_download_ids=["ycb"])
 class FruitToBowlEnv(BaseEnv):
-    SUPPORTED_ROBOTS = ["panda", "panda_wristcam", HAND]
+    SUPPORTED_ROBOTS = ["panda", "panda_wristcam", HAND, "xarm6_robotiq", "widowxai"]
 
     def __init__(self, *args, robot_uids="panda", robot_init_qpos_noise=0.02, extra_visuals=(), **kwargs):
         """extra_visuals: mesh files (world coordinates) added as static, visual-only scenery,
@@ -104,7 +104,9 @@ class FruitToBowlEnv(BaseEnv):
 
     def _load_agent(self, options: dict):
         # The floating hand's root joints are world coordinates, so its root sits at the origin.
-        super()._load_agent(options, sapien.Pose() if self.robot_uids == HAND else sapien.Pose(p=[-0.615, 0, 0]))
+        from fruitbowl.embodiments import ARMS
+        base = ARMS[self.robot_uids]["base"] if self.robot_uids in ARMS else [0, 0, 0]
+        super()._load_agent(options, sapien.Pose(p=base))
 
     def _load_scene(self, options: dict):
         self.table_scene = TableSceneBuilder(env=self, robot_init_qpos_noise=self.robot_init_qpos_noise)
@@ -165,6 +167,16 @@ class FruitToBowlEnv(BaseEnv):
                 qpos[:, :6] = torch.tensor(HAND_START)
                 for k, v in mimic({}).items(): qpos[:, names.index(k)] = v
                 self.agent.reset(qpos)
+                return
+            from fruitbowl.embodiments import ARMS
+            arm = ARMS[self.robot_uids]
+            if arm["keyframe"]:      # other arms: their own ready pose, small noise on the arm joints
+                kq = np.asarray(self.agent.keyframes[arm["keyframe"]].qpos, dtype=np.float32)
+                qpos = np.tile(kq, (b, 1))
+                n_arm = 6
+                qpos[:, :n_arm] += rng.normal(0, self.robot_init_qpos_noise, (b, n_arm))
+                self.agent.reset(torch.as_tensor(qpos, dtype=torch.float32))
+                self.agent.robot.set_root_pose(sapien.Pose(arm["base"]))
                 return
             qpos = np.array([0.0, np.pi/8, 0, -np.pi*5/8, 0, np.pi*3/4, np.pi/4, 0.04, 0.04])
             qpos = np.tile(qpos, (b, 1))

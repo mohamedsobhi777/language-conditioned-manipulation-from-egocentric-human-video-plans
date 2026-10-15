@@ -64,9 +64,11 @@ class Expert:
     TIMEOUT = dict(approach=60, above=40, down=40, close=12, lift=30, carry=60, lower=30, open=10, retreat=20, done=10**9)
     CLOSE, OPEN = 3, 7
 
-    def __init__(self, env, styles=None):
-        """styles: optional list (one per env) of dicts from style_from_plan."""
+    def __init__(self, env, styles=None, arm=None):
+        """styles: optional list (one per env) of dicts from style_from_plan.
+        arm: optional embodiments.Arm; turns the gripper command into another robot's action."""
         self.u = env.unwrapped
+        self.arm = arm
         n, dev = self.u.num_envs, self.u.device
         self.phase = torch.zeros(n, dtype=torch.long, device=dev)
         self.timer = torch.zeros(n, dtype=torch.long, device=dev)
@@ -81,6 +83,9 @@ class Expert:
         self.release_off = T("release_off", [0.0, 0.0])
         self.retreat = T("retreat", [0.0, 0.0, 0.05])
         self.human_yaw = T("yaw", np.nan)
+        # Embodiment adaptation: a smaller arm keeps the human style but caps its heights.
+        for key, cap in ((arm.cfg.get("heights") or {}).items() if arm is not None else ()):
+            setattr(self, key, getattr(self, key).clamp(max=cap))
         self.release_pt = torch.zeros(n, 3, device=dev)
 
     def reset(self, idx=None):
@@ -119,9 +124,12 @@ class Expert:
         # Limit each step to 2.5 cm so the PD controller tracks smoothly.
         step = goal - tcp
         step = step*torch.clamp(0.025/step.norm(dim=1, keepdim=True).clamp_min(1e-9), max=1.0)
-        cmd = tcp + step - self.base
-        rot = torch.stack([torch.full_like(self.yaw, TOP_DOWN), torch.zeros_like(self.yaw), -self.yaw], 1)
-        action = torch.cat([cmd, rot, gripper[:, None]], 1)
+        if self.arm is not None:
+            action = self.arm.action(tcp + step, self.yaw, gripper)
+        else:
+            cmd = tcp + step - self.base
+            rot = torch.stack([torch.full_like(self.yaw, TOP_DOWN), torch.zeros_like(self.yaw), -self.yaw], 1)
+            action = torch.cat([cmd, rot, gripper[:, None]], 1)
         # Phase transitions: reach the goal, or wait a fixed time for gripper phases.
         timed_phase = (ph == self.CLOSE) | (ph == self.OPEN)
         reached = (goal - tcp).norm(dim=1) < 0.01
