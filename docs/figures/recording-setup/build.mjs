@@ -25,28 +25,30 @@ const BOARD = { x: PAGE.x + MARGIN, y: -BOARD_W/2, w: BOARD_H, d: BOARD_W }; // 
 const BOWL_R = cm(9), BOWL_H = cm(6);
 const FRUIT = {                                                           // radius, height (cm)
   persimmon: { r: cm(3.6), h: cm(5.2) },
-  pear: { r: cm(4.3), h: cm(8.0) },
+  pear: { r: cm(4.5), h: cm(8.5) },
   mandarin: { r: cm(3.0), h: cm(4.4) },
 };
 const NAMES = ["persimmon", "pear", "mandarin"];
-// Layouts from the recording guide (cm, table frame): target, bowl, persimmon, pear, mandarin.
+// Layouts measured from my own clips (cm, table frame): clip, target, bowl, persimmon, pear, mandarin.
 const CLIPS = [
-  ["train_01", "mandarin", [2, -3], [7, 14], [-8, 11], [-10, -15]],
-  ["train_02", "pear", [-5, 5], [9, -13], [-4, -14], [9, 15]],
-  ["train_03", "persimmon", [-5, 10], [-8, -15], [9, -14], [9, 0]],
-  ["train_04", "persimmon", [5, 5], [-10, 15], [-6, -12], [8, -13]],
-  ["train_05", "mandarin", [6, 11], [-9, 2], [9, -14], [-7, -11]],
-  ["train_06", "pear", [-6, 11], [8, -15], [9, 3], [-9, -12]],
+  ["IMG_5791", "pear", [-11.6, -3.4], [2.5, 16.7], [-6.5, -18.4], [7.8, -14.9]],
+  ["IMG_5802", "persimmon", [-6.3, -5.6], [1.5, -26.1], [-11.7, -25.3], [8.3, -15.5]],
+  ["IMG_5811", "mandarin", [2.0, -4.2], [-7.8, 11.1], [-13.6, -8.4], [-20.5, 10.0]],
+  ["IMG_5796", "pear", [-13.6, 7.0], [4.7, -15.7], [-7.3, -19.9], [6.4, -3.2]],
+  ["IMG_5809", "persimmon", [4.5, -20.3], [-16.3, 4.7], [-5.3, 12.3], [-4.5, -0.6]],
+  ["IMG_5818", "mandarin", [-8.2, 9.2], [2.1, -12.7], [1.6, -27.3], [-12.4, -23.2]],
 ].map(([name, target, bowl, ...fruits]) => ({ name, target, bowl: bowl.map(cm), fruits: fruits.map((f) => f.map(cm)) }));
-const TOP = { x: RECT.x - cm(22), y: -cm(34), w: cm(22) + RECT.w + PAGE.w + cm(5), d: cm(68), r: 5 };   // the table top
+const TABLE = { c: [cm(2), cm(4)], r: cm(52) };                           // my round wooden table
 const TOP_H = cm(3);
-const TRIPOD = [RECT.x - cm(13), -cm(27)];                                 // behind the right shoulder
-const PHONE_Z = cm(38), HUB_Z = cm(9);
-const AIM = [0, 0, 0];
+const PHONE = [cm(3.7), cm(31.2), cm(75)];                                 // from the board calibration (camera centre)
+const POST = [cm(3.7), cm(52)];                                            // the stand's post, at the table's far-left edge
+const ARM_Z = cm(80);
 
 const P = k.fitProjection(
-  [...k.boxCorners(TOP, -TOP_H - 6, 0), [TRIPOD[0], TRIPOD[1], PHONE_Z + 30], [TOP.x + TOP.w, 0, 12]],
-  760, 470, { pad: 26, azimuth: 148, elevation: 30 });
+  [...Array.from({ length: 48 }, (_, i) => [TABLE.c[0] + Math.cos(i*Math.PI/24)*TABLE.r, TABLE.c[1] + Math.sin(i*Math.PI/24)*TABLE.r, -TOP_H - cm(1)]),
+   ...Array.from({ length: 48 }, (_, i) => [TABLE.c[0] + Math.cos(i*Math.PI/24)*TABLE.r, TABLE.c[1] + Math.sin(i*Math.PI/24)*TABLE.r, 0]),
+   [POST[0], POST[1], ARM_Z + cm(3)], [PHONE[0], PHONE[1], PHONE[2] + cm(4)]],
+  760, 560, { pad: 26, azimuth: 205, elevation: 30 });
 const at = (p) => k.iso(p, P);
 const S = (paths, style) => k.solidSvg(paths, style);
 const L = (d, style) => k.lineSvg(d, style);
@@ -56,12 +58,14 @@ const byDepth = (pts) => [...pts].sort((a, b) => k.depthOf([a[0], a[1], 0], P) -
 
 // ---- table ------------------------------------------------------------------------
 function table() {
-  const out = [`<path class="iso-halo" d="${k.haloOf(TOP, -TOP_H - 6, TOP_H, P)}"/>`];
-  for (const [x, y] of byDepth(k.corners(TOP, 14))) {
-    out.push(S(k.cylinder(x, y, 7, -TOP_H - 6, 1.4, P, 28), { tone: "lo" }));
-    out.push(S(k.cylinder(x, y, 5, -TOP_H - 4.6, 4.6, P, 28), { tone: "mid" }));
-  }
-  out.push(S(k.slabOf(TOP, -TOP_H, TOP_H, P, 8, 1.4), { tone: "mid", inner: L(k.sideSeam(TOP, -TOP_H*0.45, P, 8), { tone: "faint" }) }));
+  const [cx, cy] = TABLE.c;
+  const out = [`<path class="iso-halo" d="${k.haloOf({ x: cx - TABLE.r, y: cy - TABLE.r, w: 2*TABLE.r, d: 2*TABLE.r, r: TABLE.r }, -TOP_H - cm(4), TOP_H, P)}"/>`];
+  out.push(S(k.cylinder(cx, cy, cm(9), -TOP_H - cm(4), cm(4), P, 48), { tone: "lo" }));            // pedestal
+  const seamY = cy + cm(8);                                                                          // where the two halves meet
+  const dx = Math.sqrt(TABLE.r*TABLE.r - (seamY - cy)**2);
+  const seam = L(k.lineOnTop([cx - dx, seamY], [cx + dx, seamY], 0, P), { tone: "faint" });
+  out.push(S(k.cylinder(cx, cy, TABLE.r, -TOP_H, TOP_H, P, 144, 1.2), { tone: "mid", inner: L(k.sideArc(cx, cy, TABLE.r, -TOP_H*0.45, P, 96), { tone: "faint" }) }));
+  out.push(seam);
   return out.join("");
 }
 
@@ -83,22 +87,6 @@ function board() {
   out.push(L(k.lineOnTop([barX + 4, BOARD.y + BOARD_W], [barX + 4, BOARD.y + BOARD_W - 30], z, P), { tone: "lo", free: true }));
   out.push(L(k.lineOnTop([barX - 5, BOARD.y + BOARD_W], [barX - 5, BOARD.y + BOARD_W - 22], z, P), { tone: "faint", free: true }));
   out.push(D(k.corners(PAGE, 4).map((p) => at([p[0], p[1], z])), { size: 0.45, tone: "lo" }));
-  return out.join("");
-}
-
-// ---- tape rectangle and centre cross --------------------------------------------
-function tape() {
-  const out = [];
-  const t = TAPE, z = 0, h = 0.35;
-  const strips = [
-    { x: RECT.x - t/2, y: RECT.y - t/2, w: RECT.w + t, d: t },             // right side (y = -20)
-    { x: RECT.x - t/2, y: RECT.y + RECT.d - t/2, w: RECT.w + t, d: t },    // left side
-    { x: RECT.x - t/2, y: RECT.y + t/2, w: t, d: RECT.d - t },             // near side
-    { x: RECT.x + RECT.w - t/2, y: RECT.y + t/2, w: t, d: RECT.d - t },    // far side (page edge rests on it)
-    { x: -cm(2.5), y: -t/4, w: cm(5), d: t/2 },                            // centre cross
-    { x: -t/4, y: -cm(2.5), w: t/2, d: cm(5) },
-  ];
-  for (const s of strips) out.push(S(k.slabOf({ ...s, r: 0.3 }, z, h, P, 2), { tone: "lo", crease: "none" }));
   return out.join("");
 }
 
@@ -135,81 +123,51 @@ function fruitParts(name) {
   return out.join("");
 }
 
-// ---- ruler and tape roll on the table ------------------------------------------
-function ruler() {
-  const plan = { x: RECT.x - cm(6.5), y: -cm(15), w: cm(3), d: cm(30), r: 0.6 };
-  const out = [S(k.slabOf(plan, 0, 0.8, P, 2, 0.3), { tone: "mid" })];
-  const ticks = k.topTicks(plan.y + 2, plan.y + plan.d - 2, cm(1)/2, 2, plan.x + plan.w, 0.8, [-2.2, -4], P, "y");
-  out.push(L(ticks.minor, { tone: "lo" }), L(ticks.major, { tone: "mid" }));
-  out.push(L(k.ring(plan.x + plan.w/2, plan.y + plan.d - 3, 1.2, 0.8, P, 16), { tone: "lo" }));
-  return out.join("");
-}
-
-function tapeRoll() {
-  const [x, y] = [RECT.x - cm(10), cm(24)];
-  const F = UP([x, y, 0]);
-  return [
-    `<path class="iso-halo" d="${k.haloOf({ x: x - 20, y: y - 20, w: 40, d: 40, r: 20 }, 0, 0.1, P)}" style="filter:blur(3px)"/>`,
-    S(G.lathe([[0, cm(2.4)], [0, cm(4.6)], [cm(1.9), cm(4.6)], [cm(1.9), cm(2.4)]], F, P, { fill: "auto" }), { tone: "mid" }),
-    `<path d="${G.circleOf(F, cm(1.9), cm(2.4), P, 72)}" style="fill:var(--anatomy-lo);stroke:var(--anatomy-faint);stroke-width:.5"/>`,
-    L(G.circleOf(F, cm(1.9), cm(3.9), P, 72), { tone: "faint" }),
-  ].join("");
-}
-
-// ---- tripod and phone -----------------------------------------------------------
-function tripod() {
-  const [tx, ty] = TRIPOD;
+// ---- overhead stand and phone ---------------------------------------------------
+function stand() {
   const out = [];
-  const hub = [tx, ty, HUB_Z];
-  const feet = [0, 2.09, 4.19].map((a) => [tx + Math.cos(a + 0.5)*cm(9), ty + Math.sin(a + 0.5)*cm(9), 0]);
-  const leg = (foot) => {
-    const dir = G.unit3(G.sub3(hub, foot)), len = G.len3(G.sub3(hub, foot));
-    const F = G.frameAlong(foot, dir);
-    return S(G.disc(0, 2.6, 3.0, F, P, { steps: 20 }), { tone: "lo" }) + S(G.disc(2.6, len*0.55, 2.1, F, P, { steps: 18 }), { tone: "mid", crease: "none" })
-      + S(G.disc(len*0.55, len*0.61, 2.8, F, P, { steps: 18 }), { tone: "mid" }) + S(G.disc(len*0.61, len - 2, 1.7, F, P, { steps: 18 }), { tone: "mid", crease: "none" });
-  };
-  const sorted = [...feet].sort((a, b) => k.depthOf(a, P) - k.depthOf(b, P));
-  const back = sorted.filter((f) => k.depthOf(f, P) < k.depthOf(hub, P)), front = sorted.filter((f) => k.depthOf(f, P) >= k.depthOf(hub, P));
-  back.forEach((f) => out.push(leg(f)));
-  const HF = UP(hub);
-  out.push(S(G.solidOf([[-3, 0], [-3, 3.6], [0, 4.2, 1], [3, 3.6], [3, 0]], HF, P), { tone: "mid" }));
-  out.push(S(G.disc(3, PHONE_Z - HUB_Z - 12, 2.3, HF, P, { steps: 20 }), { tone: "mid", crease: "none" }));
-  out.push(S(G.disc(PHONE_Z - HUB_Z - 52, PHONE_Z - HUB_Z - 46, 3.4, HF, P, { steps: 24 }), { tone: "mid" }));
-  out.push(L(G.ribsOf(HF, PHONE_Z - HUB_Z - 52, PHONE_Z - HUB_Z - 46, 3.4, 22, P, { seams: false }), { tone: "lo" }));
-  front.forEach((f) => out.push(leg(f)));
-  // Ball head and the clamp holding the phone, aimed at the rectangle's centre.
-  const head = [tx, ty, PHONE_Z - 9];
-  out.push(S(G.sphereOf(head, 4.2, P, { steps: 32 }), { tone: "mid" }));
-  const phoneC = [tx, ty, PHONE_Z];
-  const aim = G.unit3(G.sub3(AIM, phoneC));                     // lens axis, about 45 deg down
-  const side = G.unit3(G.cross3([0, 0, 1], aim));               // long edge of the phone, horizontal (landscape)
-  const up = G.cross3(aim, side);                               // short edge
-  const PF = G.frameOf(phoneC, aim, side, up);
-  const rr = (w, d, r, n = 4) => {                             // rounded rectangle in the frame's u, v plane
+  const [px, py] = POST;
+  out.push(`<path class="iso-halo" d="${k.haloOf({ x: px - cm(10), y: py - cm(10), w: cm(20), d: cm(20), r: cm(10) }, 0, 0.1, P)}" style="filter:blur(3px)"/>`);
+  out.push(S(k.cylinder(px, py, cm(8), 0, cm(1.4), P, 64, 0.6), { tone: "lo" }));                 // weighted base
+  out.push(L(k.ring(px, py, cm(6.5), cm(1.4), P, 64), { tone: "faint" }));
+  out.push(D([0, 1, 2, 3].map((i) => at([px + Math.cos(i*Math.PI/2 + 0.4)*cm(6.5), py + Math.sin(i*Math.PI/2 + 0.4)*cm(6.5), cm(1.4)])), { size: 0.45, tone: "lo" }));
+  out.push(S(k.cylinder(px, py, cm(1.6), cm(1.4), cm(2), P, 28), { tone: "mid" }));               // post socket
+  out.push(S(k.cylinder(px, py, cm(0.9), cm(3.4), cm(40) - cm(3.4), P, 24), { tone: "mid", crease: "none" }));
+  out.push(S(k.cylinder(px, py, cm(1.3), cm(40), cm(2.4), P, 28), { tone: "mid" }));               // height collar
+  out.push(L(k.knurl(px, py, cm(1.3), cm(40), cm(42.4), 18, P), { tone: "lo" }));
+  out.push(S(k.cylinder(px, py, cm(0.7), cm(42.4), ARM_Z - cm(42.4), P, 24), { tone: "mid", crease: "none" }));
+  const head = [px, py, ARM_Z];
+  out.push(S(G.sphereOf(head, cm(1.6), P, { steps: 32 }), { tone: "mid" }));                       // swivel
+  // arm out over the table, to the phone
+  const end = [PHONE[0], PHONE[1], ARM_Z];
+  const AF = G.frameAlong(head, G.unit3(G.sub3(end, head)));
+  const len = G.len3(G.sub3(end, head));
+  out.push(S(G.disc(cm(1.4), len, cm(0.6), AF, P, { steps: 20 }), { tone: "mid", crease: "none" }));
+  out.push(S(G.disc(len*0.45, len*0.45 + cm(2), cm(0.9), AF, P, { steps: 24 }), { tone: "mid" }));   // lock
+  out.push(S(G.sphereOf(end, cm(1.2), P, { steps: 28 }), { tone: "mid" }));                        // ball head
+  const DF = G.frameOf(end, [0, 0, -1], [1, 0, 0], [0, 1, 0]);
+  out.push(S(G.disc(cm(1.0), PHONE[2] < ARM_Z ? ARM_Z - PHONE[2] - cm(0.6) : cm(2), cm(0.5), DF, P, { steps: 16 }), { tone: "mid", crease: "none" }));
+  // the phone, portrait (long side along x, the board at the top of its image), screen up, camera down
+  const PW = 161*U, PH = 78*U, PT = 7.7*U;
+  const rr = (w, d, r, n = 4) => {
     const pts = [];
     for (const [cx, cy, a0] of [[w/2 - r, d/2 - r, 0], [-w/2 + r, d/2 - r, Math.PI/2], [-w/2 + r, -d/2 + r, Math.PI], [w/2 - r, -d/2 + r, 1.5*Math.PI]])
       for (let i = 0; i <= n; i++) { const a = a0 + i*Math.PI/2/n; pts.push([cx + r*Math.cos(a), cy + r*Math.sin(a)]); }
     return pts;
   };
-  // iPhone 13 Pro Max: 161 x 78 x 7.7 mm
-  const PW = 161*U, PH = 78*U, PT = 7.7*U;
-  out.push(S(G.prismOf(PF, [[-3, -6.5], [3, -6.5], [3, -PH/2 - 3], [-3, -PH/2 - 3]], -PT - 4, -PT, P), { tone: "lo" }));   // clamp stem behind
-  out.push(S(G.prismOf(PF, rr(PW, PH, 4.5), -PT, 0, P), { tone: "hi" }));
-  out.push(S(G.prismOf(PF, [[-4, -PH/2 - 1.5], [4, -PH/2 - 1.5], [4, PH/2 + 1.5], [-4, PH/2 + 1.5]], -PT - 1.2, 0.8, P), { tone: "lo" }));   // spring clamp across the middle
-  // Camera bump (lens side faces the table), the lit part: the phone's view of the bench.
-  const bumpC = G.add3(G.add3(phoneC, G.mul3(side, PW/2 - 14)), G.mul3(up, PH/2 - 13));
-  const BF = G.frameOf(bumpC, aim, side, up);
-  out.push(S(G.prismOf(BF, rr(20, 20, 5), 0, 1.0, P), { tone: "mid" }));
-  for (const [u, v] of [[-4.4, 4.4], [4.4, 0], [-4.4, -4.4]]) {
-    const LF = G.frameOf(G.add3(G.add3(bumpC, G.mul3(side, u)), G.mul3(up, v)), aim, side, up);
-    out.push(S(G.disc(1.0, 1.9, 2.6, LF, P, { steps: 24 }), { tone: "lo", lit: u === 4.4 }));
-  }
-  return { svg: out.join("") };
+  // Orientation from the calibration: the camera's optical axis is (0.073, -0.408, -0.91) in the
+  // table frame (about 24 deg from vertical, towards the work area); the screen faces the other way.
+  const nrm = G.unit3([-0.073, 0.408, 0.91]);
+  const long = G.unit3(G.sub3([1, 0, 0], G.mul3(nrm, G.dot3([1, 0, 0], nrm))));
+  const PF = G.frameOf([PHONE[0], PHONE[1], PHONE[2]], nrm, long, G.cross3(nrm, long));
+  out.push(S(G.prismOf(PF, [[-cm(2), -PH/2 - 1.2], [cm(2), -PH/2 - 1.2], [cm(2), PH/2 + 1.2], [-cm(2), PH/2 + 1.2]], PT, PT + cm(0.6), P), { tone: "lo" })); // spring clamp
+  out.push(S(G.prismOf(PF, rr(PW, PH, 4.5), 0, PT, P), { tone: "hi" }));
+  out.push(`<path d="${G.prismOf(PF, rr(PW - 3, PH - 3, 3.5), PT, PT + 0.05, P).fill}" style="fill:var(--anatomy-lo);stroke:var(--anatomy-faint);stroke-width:.4"/>`); // screen
+  return out.join("");
 }
 
 // ---- assemble -------------------------------------------------------------------
 const bowl = bowlParts();
-const T = tripod();
 const start = CLIPS[0];
 const pos0 = { bowl: [...start.bowl, 0], persimmon: [...start.fruits[0], 0], pear: [...start.fruits[1], 0], mandarin: [...start.fruits[2], 0] };
 const movable = [
@@ -219,9 +177,9 @@ const movable = [
   `<g data-part="bowl-front" clip-path="url(#bowl-front)" transform="${k.translateAlong(P, pos0.bowl)}">${bowl.front}</g>`,
 ];
 const svg = k.figureSvg({
-  width: 760, height: 470,
-  label: "The recording bench. A taped rectangle 30 cm deep and 40 cm wide with a centre cross; the printed ChArUco sheet lies beyond its far tape line; a bowl and three fruits sit inside; a phone on a tripod behind the right shoulder looks down at about 45 degrees. A steel ruler and a roll of masking tape lie on the table. The figure steps through the first recording clips: the objects move to each clip's layout and the named fruit is lifted into the bowl.",
-  body: [table(), board(), tape(), ruler(), `<g data-layer="movable">${movable.join("")}</g>`, tapeRoll(), T.svg],
+  width: 760, height: 560,
+  label: "My recording setup. A round wooden table; the printed ChArUco sheet at the far side; a bowl and three fruits in front of it; an iPhone on a stand 75 cm above the table, looking down at the work area. The figure steps through layouts measured from my clips: the objects move to each layout and the named fruit is lifted into the bowl.",
+  body: [table(), board(), `<g data-layer="movable">${movable.join("")}</g>`, stand()],
 });
 
 const live = `
@@ -314,18 +272,17 @@ draw(0, 0);
 
 const body = k.plateHtml({
   fig: "Fig 1",
-  title: "Recording bench",
+  title: "My recording setup",
   hint: "Click or use the arrow keys to step through the clips",
   readout: `${start.name} · layout`,
   keys: [
-    { mark: "lit", label: "The fruit named in the clip, and the phone's main lens" },
-    { mark: "flat", label: "Masking tape: the 30 × 40 cm rectangle and its centre cross" },
-    { mark: "raised", label: "ChArUco sheet on card, its bottom edge on the far tape line" },
+    { mark: "lit", label: "The fruit named in the clip" },
+    { mark: "raised", label: "The printed ChArUco sheet: it calibrates the camera and defines the table in every clip" },
   ],
   caption:
-    "The recording bench at 1 unit = 2.5 mm. The phone (iPhone 13 Pro Max, landscape, 1× lens) stands behind the right shoulder about 38 cm above the table and looks at the centre cross at about 45°. The printed board came out at 90.6 %: 27.2 mm squares, 136 × 190 mm, 73 mm from the page's bottom edge, which lies on the far tape line, squares centred left-right. Layouts and targets are the first six training clips of the recording guide.",
-  body: `<div class="iso-stage" tabindex="0" role="group" aria-label="Recording bench: click or arrow keys step through the clips">${svg}</div>`,
+    "My setup at 1 unit = 2.5 mm. An iPhone 13 Pro Max on a stand, 75 cm above the table and 31 cm to the left of the work area, looks down at the work area, tilted about 24 degrees from vertical (portrait, 1x lens; position and tilt come from the board calibration of every clip). The sheet printed at 90.6 %: 27.2 mm squares. Layouts and targets are measured from six of my clips.",
+  body: `<div class="iso-stage" tabindex="0" role="group" aria-label="My recording setup: click or arrow keys step through the clips">${svg}</div>`,
 });
 const file = theme === "light" ? "recording-setup-light.html" : "recording-setup.html";
-writeFileSync(join(HERE, file), k.pageHtml({ title: "Recording bench", theme, body, script: kitScript() + live, width: 820 }));
+writeFileSync(join(HERE, file), k.pageHtml({ title: "My recording setup", theme, body, script: kitScript() + live, width: 820 }));
 console.log("wrote", file);
