@@ -16,10 +16,21 @@ p.add_argument("--noise", type=float, nargs="*", default=[0.0],
                help="std (m) of slowly varying noise on executed commands; one value per round, cycled. "
                     "Gives the world model off-nominal states like those a learned policy visits.")
 p.add_argument("--grip-flip", type=float, default=0.0, help="per-step probability of flipping the gripper command")
+p.add_argument("--plans", help="plans.pkl of a recorded session instead of EgoDex clips")
+p.add_argument("--clips", nargs="*", help="with --plans: use only these clips (e.g. the held-out ones)")
+p.add_argument("--exclude", nargs="*", default=[], help="with --plans: leave these clips out")
+p.add_argument("--seed", type=int, default=300_000)
 args = p.parse_args()
-plans, _ = egodex.human_plans("wilor")
-plans = [pl for pl in plans if pl["episode"] not in args.holdout]
-styles = [style_from_plan(pl) for pl in plans]
+if args.plans:
+    import pickle
+    plans = [pl for pl in pickle.load(open(args.plans, "rb")) if (not args.clips or pl["clip"] in args.clips) and pl["clip"] not in args.exclude]
+    for k, pl in enumerate(plans): pl["episode"] = k
+    styles = [style_from_plan(pl, fps=pl["fps"]) for pl in plans]
+else:
+    plans, _ = egodex.human_plans("wilor")
+    plans = [pl for pl in plans if pl["episode"] not in args.holdout]
+    styles = [style_from_plan(pl) for pl in plans]
+print(len(plans), "plans", flush=True)
 print(json.dumps({k: [float(np.round(np.percentile([np.atleast_1d(s[k])[0] for s in styles], q), 3)) for q in (10, 50, 90)]
                   for k in ("lift", "carry", "release_z", "yaw")}))
 env = gym.make("FruitToBowl-v1", num_envs=512, obs_mode="state", control_mode="pd_ee_pose", sim_backend="physx_cuda")
@@ -28,7 +39,7 @@ rng = np.random.default_rng(0)
 S, A, Y, M = [], [], [], []
 for r in range(args.rounds):
     pick = rng.integers(len(plans), size=512)
-    env.reset(seed=300_000 + r, options=dict(layouts=[dict(target=plans[i]["target"]) for i in pick]))
+    env.reset(seed=args.seed + r, options=dict(layouts=[dict(target=plans[i]["target"]) for i in pick]))
     rollout.settle(env)
     ex = Expert(env, styles=[styles[i] for i in pick])
     s_log, a_log = [], []
