@@ -121,9 +121,9 @@ sectionSlide("How it works", "From a phone clip to robot demonstrations", "Metho
 content("Recording: one phone, one printed board, three fruits", "Method");
 fit(slide, "layout_5791.jpg", 540, 960, 0.6, 1.4, 3.0, 5.4);
 T(slide, "A frame from my clip 5791, with the detected bowl and fruit; the pear is the target.", { x: 0.6, y: 6.85, w: 3.6, h: 0.4, fontSize: 10, color: C.accent5 });
-placeholder(slide, "Fig 1: recording bench (anatomy figure, overhead setup)", 4.0, 1.4, 4.4, 5.4);
+fit(slide, "fig1_bench_crop.png", 1011, 1046, 3.9, 1.4, 4.6, 5.4);
 bullets(slide, [
-  "iPhone 13 Pro Max looking straight down from about 75 cm, portrait 1080p",
+  "iPhone 13 Pro Max on a stand 75 cm above the table, tilted 24° towards the work area, portrait 1080p",
   "A ChArUco board printed on A4 defines the table frame; my printer shrank it to 90.6%, which I measured and corrected",
   "Persimmon, nashi pear, mandarin and a bowl; the layout changes every clip",
   "30 clips, 10 per fruit, one fruit into the bowl each; 6 clips held out for testing",
@@ -169,7 +169,7 @@ slide.addChart(pres.charts.BAR, [{ name: "Success", labels: ["Raw hand path", "H
   x: 0.6, y: 1.4, w: 6.2, h: 4.4, barDir: "col", chartColors: [HEX.accent5, HEX.accent1, HEX.accent4], showLegend: false,
   ...chartBase("Policy success when trained on each kind of demo"), objectName: "chart: learnability" });
 T(slide, "Policy with perfect simulator state, so only the demos differ. Development data: public EgoDex clips.", { x: 0.6, y: 5.9, w: 6.2, h: 0.5, fontSize: 11, color: C.accent5 });
-placeholder(slide, "Fig 2: keyframe drum (anatomy figure)", 7.2, 1.4, 5.5, 3.2);
+fit(slide, "fig2_drum_crop.png", 840, 909, 7.2, 1.3, 5.5, 3.45);
 bullets(slide, [
   "Replaying my hand frame by frame works (86–92%) but cannot be learned: every clip brings its own start, detours and timing",
   "Keeping only my decisions as object-relative keyframes makes the data learnable",
@@ -182,7 +182,7 @@ slide.addChart(pres.charts.BAR, [
   { name: "Wrong fruit in bowl", labels: ["Target concatenated after the encoders", "FiLM in every encoder stage"], values: [50.8, 0] },
 ], { x: 0.6, y: 1.4, w: 6.2, h: 4.6, barDir: "col", barGrouping: "clustered", chartColors: [HEX.accent1, HEX.accent6],
   showLegend: true, legendPos: "b", legendFontSize: 12, legendColor: HEX.dk2, ...chartBase("Same ResNet-18 policy, 128 episodes"), objectName: "chart: film ablation" });
-placeholder(slide, "Fig 3: FiLM as a mixing desk (anatomy figure)", 7.2, 1.4, 5.5, 3.2);
+fit(slide, "fig3_film_crop.png", 1219, 751, 7.2, 1.3, 5.5, 3.45);
 bullets(slide, [
   "The target fruit sets a scale and shift for every channel of both camera encoders",
   "Concatenating the target after the image is encoded lets the policy ignore it",
