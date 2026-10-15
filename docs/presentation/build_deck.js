@@ -241,6 +241,48 @@ fit(slide, "smolvla_rollouts.jpg", 2560, 480, 0.6, 4.45, 12.1, 2.27);
 T(slide, "SmolVLA on the same task and demos: 22% success.", { x: 0.6, y: 6.8, w: 12.1, h: 0.4, fontSize: 12, color: C.accent5 });
 slide.addNotes("Top: the policy trained on my clips, live rollouts in four environments. Bottom: SmolVLA after 30k fine-tuning steps on the same demonstrations.");
 
+
+content("One clip, three robots", "Results");
+slide.addMedia({ type: "video", path: A("robots4.mp4"), x: 0.6, y: 1.4, w: 8.4, h: 3.67,
+  cover: "image/jpeg;base64," + fs.readFileSync(A("robots4.jpg")).toString("base64"), objectName: "video: three robots" });
+T(slide, "My clip 5802 and the same keyframes on three arms, all rendered from my phone's calibrated camera.", { x: 0.6, y: 5.15, w: 8.4, h: 0.4, fontSize: 11, color: C.accent5 });
+const robotRows = [["Robot", "My layouts", "Random"], ["Franka Panda", "100%", "100%"], ["xArm6 + Robotiq", "100%", "100%"], ["WidowX AI", "100%", "100%"]];
+slide.addTable(robotRows.map((r, i) => r.map((c) => ({ text: c, options: { bold: i === 0, color: i === 0 ? C.text2 : C.text1, fill: { color: i === 0 ? C.background2 : C.background1 } } }))), {
+  x: 9.3, y: 1.45, w: 3.4, colW: [1.5, 0.95, 0.95], fontSize: 11, fontFace: THEME.bodyFontFace, border: { type: "solid", color: "E3E6E1", pt: 0.75 }, rowH: 0.4, objectName: "table: robots" });
+bullets(slide, [
+  "The keyframes are embodiment-agnostic: where to approach from, the grasp angle, heights, release",
+  "Each arm only translates the command: end-effector control, or my own GPU inverse kinematics for the WidowX",
+  "A small arm keeps my style but caps my carry height to its reach",
+], { x: 9.3, y: 3.55, w: 3.4, h: 3.4, fontSize: 13 });
+slide.addNotes("The data I collected is not tied to one robot. The same object-relative keyframes drive a Franka Panda, an xArm6 with a Robotiq gripper and a WidowX AI, with 100% replay success on all of them. The WidowX needed three embodiment fixes: inverse kinematics in its own base frame, its gripper's command convention, and a lower carry height because it cannot reach far bowls with the gripper pointing down from high up.");
+
+content("150× faster than the VLA, and more successful", "Results");
+slide.addChart(pres.charts.BAR, [{ name: "calls per second", labels: ["FiLM, optimised", "FiLM, fp32", "ACT", "SmolVLA", "Diffusion Policy"], values: [1449, 543, 238, 9.7, 1.16] }], {
+  x: 0.6, y: 1.4, w: 7.6, h: 5.0, barDir: "bar", chartColors: [HEX.accent1, HEX.accent1, HEX.accent5, HEX.accent5, HEX.accent5], invertedColors: [HEX.accent1],
+  ...chartText, showTitle: true, title: "Policy calls per second, batch 1, RTX 4090 Laptop (log scale)", titleFontSize: 14, titleColor: HEX.dk2,
+  catAxisLabelColor: HEX.dk2, valAxisLabelColor: HEX.accent5, catAxisLabelFontSize: 12, valAxisLabelFontSize: 10, valAxisLogScaleBase: 10, valAxisMinVal: 1, valAxisMaxVal: 10000, valAxisLabelFormatCode: "#,##0",
+  valGridLine: { color: "E3E6E1", size: 0.75 }, catGridLine: { style: "none" }, catAxisOrientation: "maxMin",
+  showValue: true, dataLabelPosition: "outEnd", dataLabelFontSize: 11, dataLabelColor: HEX.dk1, dataLabelFormatCode: "#,##0.#\"/s\"", showLegend: false, objectName: "chart: speed" });
+stat(slide, "0.69 ms", "per action chunk for the optimised FiLM policy (25M parameters)", 8.7, 1.5, 4.0);
+stat(slide, "2.7×", "from half precision, channels-last and torch.compile alone", 8.7, 3.3, 4.0, C.accent2);
+T(slide, "SmolVLA (450M) takes 104 ms per call and Diffusion Policy 865 ms (100 denoising steps).", { x: 8.7, y: 5.3, w: 4.0, h: 1.0, fontSize: 13, color: C.text2 });
+slide.addNotes("Speed matters on a robot. The small FiLM policy predicts a chunk of actions in 1.8 ms, and 0.69 ms after optimisation: half precision, channels-last memory layout and torch.compile. That is 150 times faster per call than SmolVLA, while being four times more successful on this task.");
+
+content("A world model of my task: where it can be trusted", "Results");
+fit(slide, "wm_fidelity.png", 1760, 640, 0.6, 1.35, 12.1, 4.4);
+const wmStats = [["2.0 s", "trusted horizon: median fruit error under 1 cm"], ["89%", "episode outcome predicted correctly (AUC 0.97); a kinematic rule gets 84%"], ["9×", "error of its most-disagreeing predictions vs its most-agreeing, at 1 s"]];
+wmStats.forEach(([v, l], i) => {
+  T(slide, v, { x: 0.6 + i*4.1, y: 5.85, w: 1.5, h: 0.6, fontSize: 28, bold: true, color: C.accent1, fontFace: THEME.headFontFace });
+  T(slide, l, { x: 2.1 + i*4.1, y: 5.85, w: 2.5, h: 0.9, fontSize: 12, color: C.text2 });
+});
+slide.addNotes("An action-conditioned ensemble world model trained on rollouts of my 24 training clips, tested on the styles of my 6 held-out clips. It predicts the fruit within 1 cm for 2 seconds, predicts whole-episode success 89% of the time, and its ensemble disagreement tells you when not to trust it, up to about 2 seconds. Past that the error grows and the disagreement stops tracking it, which is why running a 20-second policy inside it to rank policies failed.");
+
+content("The world model imagining held-out episodes", "Results");
+slide.addMedia({ type: "video", path: A("wm_imagination.mp4"), x: 0.6, y: 1.4, w: 12.1, h: 4.23,
+  cover: "image/jpeg;base64," + fs.readFileSync(A("wm_imagination.jpg")).toString("base64"), objectName: "video: world model imagination" });
+T(slide, "Given only the first state and the actions, the model imagines 12 s of the episode (orange; faint lines: the five ensemble members) against the simulator (black). Right: it correctly predicts a failure.", { x: 0.6, y: 5.85, w: 12.1, h: 0.8, fontSize: 13, color: C.text2 });
+slide.addNotes("Top-down view, open loop: the model sees the real state only at the start and then imagines the whole episode from the actions. It follows the fruit into the bowl in the two successful episodes and predicts the third one fails.");
+
 // ================================================================================
 sectionSlide("What I tried and dropped", "Each with what I measured before stopping", "Dropped");
 
@@ -272,7 +314,7 @@ content("Also dropped", "Dropped");
 const dropped = [
   ["PICO headset", "Not pursued", "Metric hand tracking, but phone tracking was not the bottleneck: grasps land ~2 cm from the fruit and 29/30 clips replay. More clips mattered more."],
   ["Sentence-encoder instructions", "0.66 vs 0.63", "MiniLM put 'tangerine' closer to 'pear' than to 'mandarin', and barely separated 'in the bowl' from 'next to it' (0.95 vs 0.96)."],
-  ["World model as a policy judge", "ρ 0.38–0.59", "Accurate open loop (fruit within 1–1.5 cm), but ranking policies by running them inside it failed: errors compound."],
+  ["SO-100 arm", "0.39 m reach", "LeRobot's 5-joint arm cannot cover a 30 x 40 cm table with an 18 cm bowl; it would need the whole scene scaled down."],
   ["Temporal ensembling for ACT", "10.7% vs 13.3%", "The ACT paper's chunk averaging made no difference on this task."],
 ];
 dropped.forEach(([head, num, body], i) => {
@@ -292,8 +334,9 @@ slide.addText("Simulation only, three stand-in fruit meshes, keyword-level langu
 bullets(slide, [
   "More of my clips: does success keep rising as my clip count grows?",
   "Textures from my video on the simulated fruit and bowl: a closer digital twin",
+  "RL fine-tuning in GPU-parallel simulation, aimed at crowded layouts (88%)",
+  "Use the world model for short-horizon planning, where it is trusted (2 s)",
   "Metric hand tracking from a headset (PICO) to remove height noise",
-  "RL fine-tuning in GPU-parallel simulation on top of the learned policy",
 ], { x: 8.1, y: 1.6, w: 4.6, h: 4.6, fontSize: 16, color: C.text1 });
 slide.addNotes("What this does not show yet, and what I would do next with more time.");
 
